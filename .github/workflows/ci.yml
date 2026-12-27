@@ -55,7 +55,7 @@ jobs:
       - name: Clippy und Tests der Hülle
         run: cargo clippy -p statapult -- -D warnings && cargo test -p statapult
       - name: Rechenkern auf diesem System
-        run: cargo test -p sta-stats -p sta-sim
+        run: cargo test -p sta-stats -p sta-sim -p sta-core
       - name: App bauen
         working-directory: app
         run: npx tauri build --bundles ${{ matrix.bundles }}

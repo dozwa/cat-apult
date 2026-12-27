@@ -1,0 +1,27 @@
+# Poststelle von Statapult. Eigenes Netz, nur /data ist beschreibbar.
+# Das Zugangswort steht in server/.env (nicht im Repo): STATAPULT_TOKEN=…, erzeugt mit: openssl rand -hex 24
+name: statapult
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      STATAPULT_TOKEN: ${STATAPULT_TOKEN:?fehlt in server/.env}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - daten:/data
+    ports:
+      # Nur auf dem Rechner selbst erreichbar. Läuft der Cloudflare-Tunnel als Container, gehört er stattdessen ins
+      # Netz dieses Dienstes, und die Zeile entfällt.
+      - "127.0.0.1:8790:8080"
+    networks: [statapult]
+    mem_limit: 256m
+    pids_limit: 128
+networks:
+  statapult: {}
+volumes:
+  daten: {}

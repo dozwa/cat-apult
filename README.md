@@ -2,12 +2,16 @@
 
 Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unterricht im Qualitätsmanagement. Gruppen planen, messen und werten gemeinsam aus; eine Übung mit simuliertem Katapult geht auch allein und ohne Netz.
 
-> **Stand: im Aufbau.** Fertig sind Rechenkern und Simulator. Die App selbst zeigt bisher nur, dass sie den Rechenkern erreicht. Zusammenarbeit und Oberfläche folgen.
+> **Stand: im Aufbau.** Fertig sind Rechenkern, Simulator, die Zusammenarbeit im Kern und der Server. Die App selbst zeigt bisher nur, dass sie den Rechenkern erreicht. Die Oberfläche folgt.
 
 | Pfad | Inhalt |
 | --- | --- |
 | `crates/sta-stats/` | Rechenkern: Kennzahlen, Messsystemanalyse, Versuchspläne, Regression, Regelkarte, Fähigkeit |
 | `crates/sta-sim/` | simuliertes Katapult mit Übungsszenarien |
+| `crates/sta-core/` | Projekte, Rollen, Stufen, Datenpakete, verdeckte Urteile, Verschlüsselung |
+| `crates/sta-server/` | Poststelle für versiegelte Umschläge (axum, SQLite) |
+| `crates/sta-sync/` | Netzteil der App |
+| `server/` | Container für den Server |
 | `app/` | Tauri-Hülle und Oberfläche (React, TypeScript) |
 | `tools/` | Skripte, die Referenzwerte aus Python erzeugen |
 
@@ -19,6 +23,22 @@ Voraussetzungen: Rust (`brew install rustup`, die Fassung steht in `rust-toolcha
 cargo test --workspace
 cd app && npm install
 npm run tauri dev
+```
+
+## Wer was sieht
+
+- Namen, Messwerte und Urteile sind auf dem Laptop verschlüsselt, bevor sie ihn verlassen. Der Server sieht Kennungen, öffentliche Schlüssel, Größen und Zeiten.
+- Gültig ist, was die Projektleitung in das Protokoll ihres Projekts übernommen hat. Jedes Gerät prüft jeden Eintrag selbst.
+- Ein Datenpaket lesen bis zur Übernahme nur Projektleitung und Kursleitung.
+- Von einem Urteil verlässt bis zum Aufdecken nur eine Prüfsumme das Gerät.
+- Der Server löscht einen Kurs auf Knopfdruck, spätestens sechs Monate nach Kursende.
+
+## Server
+
+Einstellungen und Container stehen in `server/`. Lasttest gegen einen laufenden Server:
+
+```bash
+STATAPULT_TOKEN=… cargo run --release -p sta-server --example load -- https://… 40 180
 ```
 
 Muster und Teile stammen aus [Lamella](https://github.com/dozwa/lamella). Lizenz: MIT.

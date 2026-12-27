@@ -7,6 +7,10 @@ Statapult ist die Desktop-App (Rust, Tauri 2, React) für den DMAIC-Versuch am K
 - Prosa, Kommentare, Oberfläche und Commits auf Deutsch, Bezeichner im Code auf Englisch (wie in Lamella).
 - **Fachlogik nur in den Crates**, nie in der Oberfläche oder der Tauri-Hülle.
 - **Der Rechenkern hat eine Referenz.** Weicht er vom Notebook ab, gehört die Abweichung in `crates/sta-stats/README.md` und ein Test in `tests/behaviour.rs`.
+- **Rechte und Regeln stehen in `sta-core/src/state.rs`**, nirgends sonst. Der Stand entsteht allein aus dem Protokoll und muss auf jedem Gerät gleich sein, egal in welcher Reihenfolge etwas ankommt.
+- **Alte Protokolle bleiben gültig.** Einträge und Regeln nur ergänzen; eine strengere Regel macht vorhandene Projekte unlesbar.
+- **Einträge der Kursleitung hängen nicht vom Stand der Projektleitung ab** (Ausnahme: Übertragung, sie nennt ihren Anschluss). Begründung in `log.rs`.
+- **Auf dem Server nie je Internetadresse sperren.** Ein Kurs teilt sich eine. Protokolliert werden keine Adressen, Schlüssel oder Inhalte.
 - **Zufall nur über `sta_stats::Rng`.** Reihenfolge der Würfe und simulierte Weiten müssen auf allen Laptops gleich sein; die Folge darf sich nie ändern.
 - Keine Namen, Noten oder Musterlösungen im Repo, es ist öffentlich. Tests und Beispiele nutzen erfundene Zahlen, nie die aus den Aufgaben in PM_QM.
 
