@@ -1,0 +1,5 @@
+# Dieselbe Fassung lokal und in der CI, sonst meldet ein neueres Clippy dort Fehler, die hier niemand sieht.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

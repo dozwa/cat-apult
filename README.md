@@ -13,7 +13,7 @@ Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unter
 
 ## Entwickeln
 
-Voraussetzungen: Rust (`brew install rustup && rustup default stable`), Node 22, unter macOS die Xcode Command Line Tools.
+Voraussetzungen: Rust (`brew install rustup`, die Fassung steht in `rust-toolchain.toml`), Node 22, unter macOS die Xcode Command Line Tools.
 
 ```bash
 cargo test --workspace

@@ -235,7 +235,7 @@ impl Model {
         let ss_total: f64 = y.iter().map(|v| (v - center).powi(2)).sum();
         let sigma = (df_residual > 0).then(|| (ss_residual / df_residual as f64).sqrt());
         let r2 = if ss_total > 0.0 { 1.0 - ss_residual / ss_total } else { 0.0 };
-        let r2_adjusted = (df_residual > 0).then(|| 1.0 - (1.0 - r2) * (n as f64 - 1.0) / df_residual as f64);
+        let r2_adjusted = (df_residual > 0).then_some(1.0 - (1.0 - r2) * (n as f64 - 1.0) / df_residual as f64);
         let coefficients = terms
             .iter()
             .enumerate()
