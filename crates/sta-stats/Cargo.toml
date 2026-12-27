@@ -1,0 +1,16 @@
+[package]
+name = "sta-stats"
+description = "Rechenkern von Statapult: Kennzahlen, Messsystemanalyse, Versuchspläne, Regression, Regelkarte, Prozessfähigkeit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1.0.210", features = ["derive"] }
+sha2 = "0.10.9"
+statrs = { version = "0.18", default-features = false }
+thiserror = "2.0.12"
+
+[dev-dependencies]
+serde_json = "1.0.128"

@@ -1,0 +1,16 @@
+[package]
+name = "statapult"
+description = "Statapult: DMAIC am Katapult, allein oder in der Gruppe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+serde = { version = "1.0.210", features = ["derive"] }
+sta-stats = { path = "../../crates/sta-stats" }
+# Dieselbe Unterversion wie `@tauri-apps/api` in app/package.json, sonst weist Tauri den Build ab.
+tauri = { version = "~2.13.1", features = [] }

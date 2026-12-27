@@ -1,0 +1,65 @@
+name: CI
+
+# Jeder Push und jeder Pull Request: Rechenkern prüfen und die Dev-App für macOS, Windows und Linux bauen (unsigniert).
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Kern (Tests, Formatierung, Clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust-Werkzeuge
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - name: Eine Version in allen Dateien
+        run: python3 scripts/set-version.py --check
+      - name: Formatierung
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --exclude statapult --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --exclude statapult
+
+  app:
+    name: App (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, name: macOS, bundles: dmg, files: target/release/bundle/dmg/*.dmg }
+          - { os: windows-latest, name: Windows, bundles: nsis, files: target/release/bundle/nsis/*.exe }
+          # 22.04: Ein AppImage läuft auf Systemen mit derselben oder einer neueren glibc.
+          - { os: ubuntu-22.04, name: Linux, bundles: appimage, files: target/release/bundle/appimage/*.AppImage }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Bibliotheken für WebKitGTK und das AppImage
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+      - name: Rust-Werkzeuge
+        run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - name: npm-Pakete
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+      - name: Typen prüfen und Oberfläche bauen
+        working-directory: app
+        run: npm run typecheck && npm run build
+      - name: Clippy und Tests der Hülle
+        run: cargo clippy -p statapult -- -D warnings && cargo test -p statapult
+      - name: Rechenkern auf diesem System
+        run: cargo test -p sta-stats -p sta-sim
+      - name: App bauen
+        working-directory: app
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: statapult-dev-${{ matrix.name }}
+          path: ${{ matrix.files }}

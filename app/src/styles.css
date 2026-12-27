@@ -1,0 +1,24 @@
+/* Farben aus PM_QM, 01_Lehreinheiten/_gemeinsam/design/design.json. Alle Werte stehen hier; Regeln darunter nennen
+   keine eigene Farbe. */
+:root {
+  color-scheme: light;
+  --ink: #1b2a32;
+  --petrol: #0f4c5c;
+  --petrol-light: #dde9ec;
+  --page: #f7f9f9;
+  --card: #ffffff;
+  --muted: #66757d;
+  --line: #b9c5ca;
+  --radius: 8px;
+  --font-ui: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-title: "Literata Variable", Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--font-ui); }
+main { max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; }
+h1 { font: 600 2rem/1.2 var(--font-title); color: var(--petrol); margin: 0 0 0.5rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; }
+.muted { color: var(--muted); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.35rem 0; border-bottom: 1px solid var(--petrol-light); }
+td:last-child, th:last-child { text-align: right; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Rechte des Hauptfensters: nur Grundfunktionen. Dateien und Netz fasst nur der Rust-Teil an.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
