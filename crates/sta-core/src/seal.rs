@@ -22,7 +22,7 @@ use crate::message::Message;
 
 /// Mehr entpackt die App aus einem Umschlag nicht.
 const MAX_PLAIN: u64 = 32 << 20;
-const FILE_FORMAT: &str = "setpoint-umschlaege";
+const FILE_FORMAT: &str = "catapult-umschlaege";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Envelope {
@@ -67,11 +67,11 @@ pub fn to_file(envelopes: Vec<Envelope>) -> Result<String> {
 
 pub fn from_file(text: &str) -> Result<Vec<Envelope>> {
     let file: EnvelopeFile =
-        serde_json::from_str(text).map_err(|_| invalid("Das ist keine vollständige Datei aus SetpointCatapult."))?;
+        serde_json::from_str(text).map_err(|_| invalid("Das ist keine vollständige Datei aus Cat:apult."))?;
     match (file.format.as_str(), file.version) {
         (FILE_FORMAT, 1) => Ok(file.envelopes),
         (FILE_FORMAT, _) => Err(Error::Newer),
-        _ => Err(invalid("Das ist keine Datei aus SetpointCatapult.")),
+        _ => Err(invalid("Das ist keine Datei aus Cat:apult.")),
     }
 }
 

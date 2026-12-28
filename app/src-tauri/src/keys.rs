@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use sta_core::Identity;
 
-const SERVICE: &str = "setpointcatapult";
+const SERVICE: &str = "cat-apult";
 const ENTRY: &str = "schluessel";
 
 pub enum Keys {
@@ -88,7 +88,7 @@ mod tests {
 
     #[test]
     fn a_key_in_a_file_comes_back_and_stays() {
-        let dir = std::env::temp_dir().join(format!("setpointcatapult-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("cat-apult-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let keys = Keys::new(&dir, true);
         assert!(keys.load().unwrap().is_none());
@@ -105,7 +105,7 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// Schreibt in den echten Schlüsselbund und räumt wieder auf; nur auf Wunsch: `cargo test -p setpointcatapult -- --ignored`.
+    /// Schreibt in den echten Schlüsselbund und räumt wieder auf; nur auf Wunsch: `cargo test -p cat-apult -- --ignored`.
     #[test]
     #[ignore]
     fn the_system_store_keeps_a_secret() {

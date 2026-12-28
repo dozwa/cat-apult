@@ -5,7 +5,7 @@ import { PageHeader } from "./ui";
 export function Help() {
   return (
     <div className="help">
-      <PageHeader title="So funktioniert SetpointCatapult" />
+      <PageHeader title="So funktioniert Cat:apult" />
       <p>Ihr arbeitet euch Schritt für Schritt durch die Stufen eines Versuchs. Links steht, wo ihr seid, in der Mitte genau eine Aufgabe, rechts zum Nachschlagen, was ihr dafür wissen müsst.</p>
       <h2>Wer macht was?</h2>
       <ul>

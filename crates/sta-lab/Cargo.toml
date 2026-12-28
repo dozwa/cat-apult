@@ -1,6 +1,6 @@
 [package]
 name = "sta-lab"
-description = "Arbeitsschritte von SetpointCatapult: Versuchsplan, simulierte Würfe, Auswertungen und die Sicht jeder Rolle"
+description = "Arbeitsschritte von Cat:apult: Versuchsplan, simulierte Würfe, Auswertungen und die Sicht jeder Rolle"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

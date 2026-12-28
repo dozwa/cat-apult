@@ -1,6 +1,6 @@
 //! Startet die Poststelle. Einstellungen kommen aus der Umgebung:
-//! `SETPOINT_TOKEN` (Zugangswort für Kursleitungen, mindestens 24 Zeichen), `SETPOINT_DB` (Datei, Vorgabe
-//! `/data/setpointcatapult.sqlite`), `SETPOINT_ADRESSE` (Vorgabe `0.0.0.0:8080`).
+//! `CATAPULT_TOKEN` (Zugangswort für Kursleitungen, mindestens 24 Zeichen), `CATAPULT_DB` (Datei, Vorgabe
+//! `/data/cat-apult.sqlite`), `CATAPULT_ADRESSE` (Vorgabe `0.0.0.0:8080`).
 //! `sta-server --pruefen` fragt den laufenden Dienst und endet mit 0, wenn er antwortet.
 
 use std::io::{Read, Write};
@@ -30,18 +30,16 @@ fn check(address: &str) -> Result<(), Failure> {
 
 #[tokio::main]
 async fn main() -> Result<(), Failure> {
-    let address = setting("SETPOINT_ADRESSE", "0.0.0.0:8080");
+    let address = setting("CATAPULT_ADRESSE", "0.0.0.0:8080");
     if std::env::args().nth(1).as_deref() == Some("--pruefen") {
         return check(&address);
     }
-    let token = setting("SETPOINT_TOKEN", "");
+    let token = setting("CATAPULT_TOKEN", "");
     if token.chars().count() < 24 {
-        return Err("SETPOINT_TOKEN fehlt oder ist kürzer als 24 Zeichen.".into());
+        return Err("CATAPULT_TOKEN fehlt oder ist kürzer als 24 Zeichen.".into());
     }
-    let server = Server::new(
-        Db::open(rusqlite::Connection::open(setting("SETPOINT_DB", "/data/setpointcatapult.sqlite"))?)?,
-        token,
-    );
+    let server =
+        Server::new(Db::open(rusqlite::Connection::open(setting("CATAPULT_DB", "/data/cat-apult.sqlite"))?)?, token);
     let cleaning = server.clone();
     tokio::spawn(async move {
         let mut hourly = tokio::time::interval(Duration::from_secs(3600));
@@ -51,7 +49,7 @@ async fn main() -> Result<(), Failure> {
         }
     });
     let listener = tokio::net::TcpListener::bind(&address).await?;
-    println!("SetpointCatapult-Server {} auf {address}", env!("CARGO_PKG_VERSION"));
+    println!("Cat:apult-Server {} auf {address}", env!("CARGO_PKG_VERSION"));
     axum::serve(listener, server.router()).with_graceful_shutdown(stop()).await?;
     Ok(())
 }

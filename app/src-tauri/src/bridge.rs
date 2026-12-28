@@ -2,7 +2,7 @@
 //! `127.0.0.1`. Damit lässt sich die Oberfläche im Browser gegen den echten Kern bedienen, etwa für
 //! Durchläufe mit Chrome (`npx vite`, dann `http://127.0.0.1:5183/?bridge=<port>`). Nie im Release-Build.
 //!
-//! Start: `SETPOINT_BRIDGE_PORT=5181 SETPOINT_DATA_DIR=/tmp/ada cargo run -p setpointcatapult
+//! Start: `CATAPULT_BRIDGE_PORT=5181 CATAPULT_DATA_DIR=/tmp/ada cargo run -p cat-apult
 //! --features bridge`. Je Person eine Brücke mit eigenem Port und Datenverzeichnis.
 //!
 //! Anfrage: `POST /` mit `{"cmd": …, "args": {…}}`. Antwort: `{"ok": …}`, `{"err": …}`. Dateidialoge gibt es hier nicht; die Oberfläche bekommt mit `__bridge_out`
@@ -25,7 +25,7 @@ const ORIGIN: &str = "http://127.0.0.1:5183";
 const MAX_BODY: usize = 4 << 20;
 
 pub fn run(port: u16) {
-    let data_dir = PathBuf::from(std::env::var_os("SETPOINT_DATA_DIR").expect("Die Brücke braucht SETPOINT_DATA_DIR"));
+    let data_dir = PathBuf::from(std::env::var_os("CATAPULT_DATA_DIR").expect("Die Brücke braucht CATAPULT_DATA_DIR"));
     let out = data_dir.join("out");
     std::fs::create_dir_all(&out).expect("Ausgabeverzeichnis anlegen");
     let state = crate::app::App::open(&data_dir, true).expect("Datenverzeichnis öffnen");

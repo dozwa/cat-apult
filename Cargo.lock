@@ -556,6 +556,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "cat-apult"
+version = "0.1.0-dev"
+dependencies = [
+ "base64 0.22.1",
+ "keyring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sta-core",
+ "sta-lab",
+ "sta-sync",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-window-state",
+ "tokio",
+ "uuid",
+ "zip",
+]
+
+[[package]]
 name = "cbc"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3872,27 +3893,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4eceb519ec34d8290aaf6e46f435102f2bfa63f22b05a144fb16ab266d3b198"
 dependencies = [
  "stable_deref_trait",
-]
-
-[[package]]
-name = "setpointcatapult"
-version = "0.1.0-dev"
-dependencies = [
- "base64 0.22.1",
- "keyring",
- "rusqlite",
- "serde",
- "serde_json",
- "sta-core",
- "sta-lab",
- "sta-sync",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-window-state",
- "tokio",
- "uuid",
- "zip",
 ]
 
 [[package]]

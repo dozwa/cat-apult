@@ -6,5 +6,8 @@
   <string>de</string>
   <key>CFBundleLocalizations</key>
   <array><string>de</string></array>
+  <!-- So steht der Name in der Menüleiste. Dateien heißen Cat-apult, weil Windows keinen Doppelpunkt erlaubt. -->
+  <key>CFBundleName</key>
+  <string>Cat:apult</string>
 </dict>
 </plist>

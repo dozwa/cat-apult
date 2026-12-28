@@ -1,6 +1,6 @@
 [package]
 name = "sta-core"
-description = "Fachkern von SetpointCatapult: Protokoll, Rechte, Stufen, Datenpakete, verdeckte Urteile und Abgleich"
+description = "Fachkern von Cat:apult: Protokoll, Rechte, Stufen, Datenpakete, verdeckte Urteile und Abgleich"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

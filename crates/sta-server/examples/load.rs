@@ -1,6 +1,6 @@
 //! Lasttest: ein Kurs von einem Anschluss aus.
 //!
-//!   SETPOINT_TOKEN=… cargo run --release -p sta-server --example load -- https://… [Geräte] [Ruhe in Sekunden]
+//!   CATAPULT_TOKEN=… cargo run --release -p sta-server --example load -- https://… [Geräte] [Ruhe in Sekunden]
 //!
 //! Alle Geräte treten gleichzeitig bei und öffnen ihre Klingelleitung. Danach schickt jedes in mehreren Runden drei
 //! Umschläge an andere. Nach einer Ruhephase, in der nur die Pings laufen, folgt noch eine Runde. Am Ende wird der
@@ -123,7 +123,7 @@ async fn main() -> Result<(), Failure> {
     if count <= EACH + ROUNDS {
         return Err("Der Test braucht mehr Geräte.".into());
     }
-    let token = std::env::var("SETPOINT_TOKEN").map_err(|_| "SETPOINT_TOKEN fehlt.")?;
+    let token = std::env::var("CATAPULT_TOKEN").map_err(|_| "CATAPULT_TOKEN fehlt.")?;
     let me = Identity::generate()?;
     let leader = Client::new(base, &me)?;
     let (code, door) = {

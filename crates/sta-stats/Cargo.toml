@@ -1,6 +1,6 @@
 [package]
 name = "sta-stats"
-description = "Rechenkern von SetpointCatapult: Kennzahlen, Messsystemanalyse, Versuchspläne, Regression, Regelkarte, Prozessfähigkeit"
+description = "Rechenkern von Cat:apult: Kennzahlen, Messsystemanalyse, Versuchspläne, Regression, Regelkarte, Prozessfähigkeit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

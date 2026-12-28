@@ -62,7 +62,7 @@ export function App() {
     setLookup((now) => { write("lookup", now ? "closed" : "open"); return !now; });
   }
 
-  if (start.error) return <div className="setup"><div className="setup-card"><h1>SetpointCatapult</h1><Banner kind="error">{start.error}</Banner></div></div>;
+  if (start.error) return <div className="setup"><div className="setup-card"><h1>Cat:apult</h1><Banner kind="error">{start.error}</Banner></div></div>;
   if (!start.data) return null;
   if (!start.data.signed_in) return <ShellContext.Provider value={shell}><Welcome /></ShellContext.Provider>;
 

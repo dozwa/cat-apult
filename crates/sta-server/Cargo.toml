@@ -1,6 +1,6 @@
 [package]
 name = "sta-server"
-description = "Poststelle von SetpointCatapult: hält versiegelte Umschläge, bis die Geräte sie abholen"
+description = "Poststelle von Cat:apult: hält versiegelte Umschläge, bis die Geräte sie abholen"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,4 +1,4 @@
-//! Tauri-Hülle von SetpointCatapult: dünne Befehle über den Crates. Rechte und Prüfungen liegen im Kern.
+//! Tauri-Hülle von Cat:apult: dünne Befehle über den Crates. Rechte und Prüfungen liegen im Kern.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -69,7 +69,7 @@ fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
 
 fn main() {
     #[cfg(feature = "bridge")]
-    if let Some(port) = std::env::var("SETPOINT_BRIDGE_PORT").ok().and_then(|p| p.parse().ok()) {
+    if let Some(port) = std::env::var("CATAPULT_BRIDGE_PORT").ok().and_then(|p| p.parse().ok()) {
         return bridge::run(port);
     }
     tauri::Builder::default()
@@ -80,8 +80,8 @@ fn main() {
         )
         .setup(|app| {
             let dev = app.config().identifier.ends_with(".dev");
-            // SETPOINT_DATA_DIR erlaubt eine zweite Person auf demselben Rechner (Entwicklung, Tests).
-            let dir = match std::env::var_os("SETPOINT_DATA_DIR") {
+            // CATAPULT_DATA_DIR erlaubt eine zweite Person auf demselben Rechner (Entwicklung, Tests).
+            let dir = match std::env::var_os("CATAPULT_DATA_DIR") {
                 Some(dir) => PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
             };
@@ -103,5 +103,5 @@ fn main() {
         })
         .invoke_handler(handler())
         .run(tauri::generate_context!())
-        .expect("SetpointCatapult konnte nicht starten");
+        .expect("Cat:apult konnte nicht starten");
 }

@@ -19,7 +19,7 @@ export function Backup({ title, intro, onClose, onSaved }: { title: string; intr
     if (!ready || busy) return;
     setError("");
     void act(async () => {
-      const path = await pickSave("mein-schluessel.setpoint-schluessel");
+      const path = await pickSave("mein-schluessel.catapult-schluessel");
       if (!path) return false;
       return call("key_backup", { path, password }).then(() => true, (e) => { setError(String(e)); return false; });
     }).then((done) => done && onSaved());

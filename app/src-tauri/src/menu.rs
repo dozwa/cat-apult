@@ -79,7 +79,7 @@ pub fn install(app: &App) -> tauri::Result<()> {
                 HELP_SUBMENU_ID,
                 "Hilfe",
                 true,
-                &[&MenuItem::with_id(h, "help", "So funktioniert SetpointCatapult", true, None::<&str>)?],
+                &[&MenuItem::with_id(h, "help", "So funktioniert Cat:apult", true, None::<&str>)?],
             )?,
         ],
     )?;

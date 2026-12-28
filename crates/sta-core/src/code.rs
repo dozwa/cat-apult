@@ -57,7 +57,7 @@ impl Code {
         Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
             .hash_password_into(
                 &self.0.as_bytes()[LOCATOR..],
-                format!("setpoint-code:{}", self.locator()).as_bytes(),
+                format!("catapult-code:{}", self.locator()).as_bytes(),
                 &mut master,
             )
             .map_err(failed)?;

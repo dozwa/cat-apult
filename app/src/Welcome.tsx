@@ -22,7 +22,7 @@ export function Welcome() {
       <form className="setup-card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) begin(); }}>
         {/* Mit dem Namen ist die Katze bereit: Sie duckt sich, und der Schwanz schnellt hoch wie der Wurfarm. */}
         <img className="setup-cat" src={name.trim() ? launching : sitting} alt="" />
-        <h1>SetpointCatapult</h1>
+        <h1>Cat:apult</h1>
         <p className="subtitle">Versuche am Katapult planen, durchführen und auswerten</p>
         <label className="field">
           Dein Name
@@ -58,7 +58,7 @@ function Restore({ name: before, onClose }: { name: string; onClose: () => void 
       <div className="field">
         Sicherungsdatei
         <span className="task-actions">
-          <button onClick={() => void pickOpen("setpoint-schluessel", "Schlüsselsicherung").then((p) => p && setPath(p))}>Datei wählen …</button>
+          <button onClick={() => void pickOpen("catapult-schluessel", "Schlüsselsicherung").then((p) => p && setPath(p))}>Datei wählen …</button>
           <span className="why">{path ? path.split(/[\\/]/).pop() : "Noch keine gewählt"}</span>
         </span>
       </div>

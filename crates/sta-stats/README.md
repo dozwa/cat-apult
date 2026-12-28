@@ -1,6 +1,6 @@
 # sta-stats
 
-Rechenkern von SetpointCatapult. Portiert aus `helper.py` des früheren DMAIC-Notebooks und dagegen geprüft.
+Rechenkern von Cat:apult. Portiert aus `helper.py` des früheren DMAIC-Notebooks und dagegen geprüft.
 
 `cargo test -p sta-stats` vergleicht 16 Messreihen, 4 Messsystemanalysen und 12 Modelle mit statsmodels und SciPy: relativ 1e-8, beim Shapiro-Wilk-Test W 1e-7 und p 1e-5. Die Referenz erzeugt `tools/reference.py`.
 

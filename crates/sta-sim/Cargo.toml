@@ -1,6 +1,6 @@
 [package]
 name = "sta-sim"
-description = "Simuliertes Katapult für den Übungsmodus von SetpointCatapult"
+description = "Simuliertes Katapult für den Übungsmodus von Cat:apult"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -100,7 +100,7 @@ async function draw(project: Project): Promise<Image[]> {
 export function Material({ project }: { project: Project }) {
   const { busy, act } = useAct();
   const open = project.stages.flatMap((s) => s.steps).filter((s) => !s.done);
-  const file = `SetpointCatapult ${project.title}`.replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "-");
+  const file = `Cat-apult ${project.title}`.replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "-");
   async function save() {
     const path = await pickSave(`${file}.zip`);
     if (path) await act(async () => call("material_export", { project: project.id, path, images: await draw(project) }), "Material gespeichert.");

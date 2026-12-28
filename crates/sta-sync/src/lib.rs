@@ -40,10 +40,10 @@ fn unix_now() -> i64 {
 }
 
 impl Client {
-    /// `base` ohne Schrägstrich am Ende, zum Beispiel `https://setpoint.example.org`.
+    /// `base` ohne Schrägstrich am Ende, zum Beispiel `https://catapult.example.org`.
     pub fn new(base: &str, me: &Identity) -> Result<Client> {
         let http = reqwest::Client::builder()
-            .user_agent(concat!("SetpointCatapult/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Cat-apult/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(8))
             .timeout(Duration::from_secs(30))
             .build()

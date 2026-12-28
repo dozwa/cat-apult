@@ -1,4 +1,4 @@
-# Aus dem Wurzelverzeichnis bauen: docker build -f server/Dockerfile -t setpointcatapult-server .
+# Aus dem Wurzelverzeichnis bauen: docker build -f server/Dockerfile -t cat-apult-server .
 FROM rust:1.101-slim-bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
 WORKDIR /src

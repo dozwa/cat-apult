@@ -1,6 +1,6 @@
 [package]
-name = "setpointcatapult"
-description = "SetpointCatapult: DMAIC am Katapult, allein oder in der Gruppe"
+name = "cat-apult"
+description = "Cat:apult: DMAIC am Katapult, allein oder in der Gruppe"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

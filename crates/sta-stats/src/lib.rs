@@ -1,4 +1,4 @@
-//! Rechenkern von SetpointCatapult: reine Rechnungen ohne Dateien, Netz und Oberfläche.
+//! Rechenkern von Cat:apult: reine Rechnungen ohne Dateien, Netz und Oberfläche.
 //!
 //! Portiert aus `helper.py` des früheren DMAIC-Notebooks (Repo PM_QM, `02_Katapult-Versuch`) und dagegen geprüft
 //! (`tests/reference.rs`). Wo der Kern bewusst anders rechnet, steht es im README dieser Crate.
