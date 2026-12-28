@@ -57,8 +57,8 @@ fn by_hand(view: &StepView) -> Value {
 }
 
 fn setting(d: &Device, project: &Uuid) -> Value {
-    let solved = solve(&d.state(project).unwrap(), &[150.0, 13.0], 0).unwrap();
-    json!({"a": (solved.choices[0].0 * 1000.0) as i64, "b": 13_000})
+    let solved = solve(&d.state(project).unwrap(), &[170.0, 3.0], 0).unwrap();
+    json!({"a": (solved.choices[0].0 * 1000.0) as i64, "b": 3_000})
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn alone_from_start_to_finish() {
     save_form(&d, &p, "setting", setting(&d, &p)).unwrap();
     run(&d, &p, "forecast").unwrap();
     throw_all(&d, &p, "confirmation");
-    let other = json!({"a": 150_000, "b": 13_000});
+    let other = json!({"a": 170_000, "b": 3_000});
     assert!(save_form(&d, &p, "setting", other).is_err(), "nach den Würfen steht die Einstellung fest");
     run(&d, &p, "confirmation").unwrap();
     let j = step(&d, &p, "confirmation", false).unwrap().judgement.unwrap();
@@ -112,7 +112,8 @@ fn alone_from_start_to_finish() {
     let verdict = j.verdict.unwrap();
     let truth = verdict.truth.unwrap().effects;
     assert_eq!(truth.len(), 3);
-    assert!((truth[0].1 - 57.0).abs() < 1e-9 && (truth[0].2 - 57.0).abs() < 15.0);
+    // Der Abzugswinkel wirkt am Übungskatapult mit rund 98 cm, gefunden wird er bis auf die Streuung genau so.
+    assert!((truth[0].1 - 98.35).abs() < 0.01 && (truth[0].2 - truth[0].1).abs() < 15.0, "{truth:?}");
     close(&d, &p, Stage::Improve).unwrap();
     let view = project(&d, &p).unwrap();
     assert!(view.finished && view.next.is_none());
@@ -289,7 +290,7 @@ fn every_group_can_reach_the_target() {
         close(&d, &p, Stage::Analyze).unwrap();
         let state = d.state(&p).unwrap();
         // Von der Mitte aus lösbar, egal welcher Faktor fest bleibt.
-        reachable += [0, 1].iter().all(|free| !solve(&state, &[150.0, 13.0], *free).unwrap().choices.is_empty()) as u32;
+        reachable += [0, 1].iter().all(|free| !solve(&state, &[170.0, 3.0], *free).unwrap().choices.is_empty()) as u32;
         save_form(&d, &p, "setting", setting(&d, &p)).unwrap();
         run(&d, &p, "forecast").unwrap();
         throw_all(&d, &p, "confirmation");

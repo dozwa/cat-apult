@@ -10,7 +10,7 @@
  * um die es geht. Alle Werte stehen hier; darunter schreibt keine Regel eine Farbe, Größe oder Rundung selbst.
  * Die Grundfarben kommen aus PM_QM, 01_Lehreinheiten/_gemeinsam/design/design.json.
  */
-:root {
+:root, .paper {
   color-scheme: light;
   --zoom: 1;
   --page: #ffffff;
@@ -585,6 +585,9 @@ button.danger { color: var(--red); }
 .factor { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 14px; align-items: start; margin: 0; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--rule); }
 .factor legend { display: flex; align-items: baseline; gap: 12px; padding: 0; margin-bottom: 8px; font-weight: 650; }
 .factor legend .link { font-weight: 400; font-size: var(--size-small); }
+.parts td { vertical-align: middle; }
+.parts td small { display: block; color: var(--soft); }
+.parts select { width: auto; min-width: 72px; }
 .factor .wide { grid-column: 1 / -1; }
 .entry { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
 .entry .field { width: 180px; }
@@ -599,6 +602,8 @@ button.danger { color: var(--red); }
 
 /* ---------------------------------------------------------------- Diagramme */
 
+/* Hier entstehen die Bilder für den Bericht: neben dem Fenster und immer hell. */
+.paper { position: fixed; top: 0; left: -3000px; width: 760px; }
 .chart { position: relative; margin: 0 0 14px; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart text { font: 500 11.5px var(--ui); fill: var(--soft); font-variant-numeric: tabular-nums; }

@@ -30,6 +30,8 @@ function ticks(low: number, high: number, most: number): number[] {
   return out;
 }
 
+const ANCHOR = { [-1]: "start", 0: "middle", 1: "end" } as const;
+
 /** Würfe auf der Weitenachse, mit Zielbereich und auf Wunsch den Bereichen der Prognose. */
 export function Strip({ values, mean, target, prediction, meanRange, also = [] }: {
   values: Measured[]; mean?: number; target: Target; prediction?: Prediction; meanRange?: [number, number];
@@ -50,6 +52,8 @@ export function Strip({ values, mean, target, prediction, meanRange, also = [] }
     return at;
   };
   const marks = values.map((v) => ({ ...v, y: 26 + 14 + lane(v.cm) }));
+  // Liegen Ziel und Mittel nah beieinander, weichen die Beschriftungen nach außen aus.
+  const side = mean === undefined || Math.abs(x(mean) - x(target.cm)) > 86 ? 0 : mean >= target.cm ? 1 : -1;
   const top = 26;
   const dots = values.length > 0 ? 34 : 0;
   const ranges = [
@@ -69,11 +73,11 @@ export function Strip({ values, mean, target, prediction, meanRange, also = [] }
       <svg height={axis + 24} viewBox={`0 0 ${width} ${axis + 24}`} role="img" aria-label={label}>
         <rect className="tolerance" x={x(lo)} width={x(hi) - x(lo)} y={top - 4} height={axis - top + 4} />
         <line className="ref" x1={x(target.cm)} x2={x(target.cm)} y1={top - 4} y2={axis} />
-        <text className="strong" x={x(target.cm)} y={14} textAnchor="middle">Ziel {plain(target.cm)}</text>
+        <text className="strong" x={x(target.cm) - side * 4} y={14} textAnchor={ANCHOR[side]}>Ziel {plain(target.cm)}</text>
         {mean !== undefined && (
           <>
             <line x1={x(mean)} x2={x(mean)} y1={top} y2={top + 28} stroke="var(--ink)" strokeWidth={2} />
-            {Math.abs(x(mean) - x(target.cm)) > 86 && <text className="strong" x={x(mean)} y={14} textAnchor="middle">Mittel {num(mean)}</text>}
+            <text className="strong" x={side === 0 ? x(mean) : side > 0 ? Math.max(x(mean), x(target.cm) + 6) : Math.min(x(mean), x(target.cm) - 6)} y={14} textAnchor={ANCHOR[-side as -1 | 0 | 1]}>Mittel {num(mean)}</text>
           </>
         )}
         {marks.map((v) => (

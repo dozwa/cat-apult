@@ -13,7 +13,7 @@ import { Banner, Group, Icon, Modal, PageHeader, Pill } from "./ui";
 /** Ein Satz je Schritt: was hier geschieht. Alles Weitere steht unter „Nachschlagen“. */
 const INTRO: Record<string, string> = {
   measuring_rule: "Bevor der erste Ball fliegt, steht fest, wie gemessen wird.",
-  factors: "Was lässt sich an eurem Katapult verstellen, und von wo bis wo?",
+  factors: "Welche Einstellungen verstellt ihr, und zwischen welchen Stufen?",
   geometry: "Wie kurz und wie weit kann euer Katapult werfen?",
   target: "Wo soll der Ball landen, und wie genau?",
   start_setting: "Sucht von Hand eine Einstellung, die dem Ziel schon nahe kommt.",

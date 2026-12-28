@@ -99,15 +99,18 @@ const FULL: Record<string, React.ReactNode> = {
   ),
   factors: (
     <>
-      <Part title="Worum es geht">Ein Faktor ist etwas, das ihr absichtlich verstellen könnt. Zufälliges wie Luftzug gehört nicht dazu.</Part>
-      <Part title="Gute Stufen">Weit genug auseinander, dass sich die Weite deutlich ändert, aber so, dass das Katapult auf beiden Stufen zuverlässig wirft. Fällt der Ball bei einer Kombination vor die Füße, lernt ihr dort nichts.</Part>
-      <Part title="Teilung">
+      <Part title="Worum es geht">Ein Faktor ist eine Einstellung, die ihr absichtlich verstellt. Alle anderen bleiben im ganzen Versuch fest.</Part>
+      <Part title="Die fünf Einstellungen">
         <dl>
-          <dt>Winkel mit Gradskala</dt><dd>Teilung 1 Grad.</dd>
-          <dt>1, 2 oder 3 Gummis</dt><dd>Tief 1, hoch 3, Teilung 1.</dd>
-          <dt>Zwei Bohrungen</dt><dd>„Es gibt nur diese beiden Stufen“.</dd>
+          <dt>Abzugswinkel</dt><dd>Wie weit ihr den Arm zurückzieht. Bei 180 Grad liegt er waagerecht.</dd>
+          <dt>Stoppposition</dt><dd>Wo der Stift den Arm stoppt. 1 früh und steil, 6 spät und flach.</dd>
+          <dt>Turmposition</dt><dd>Über welche Bohrung das Gummi läuft. 4 ist oben und spannt am stärksten.</dd>
+          <dt>Hakenposition</dt><dd>Wo das Gummi am Arm hängt. 1 liegt am Drehpunkt.</dd>
+          <dt>Becherposition</dt><dd>Wo der Ball am Arm sitzt. Haken und Becher teilen sich die Bohrungen, der Becher bleibt außen.</dd>
         </dl>
       </Part>
+      <Part title="Gute Wahl">Nehmt den Abzugswinkel immer dazu: Nur er lässt sich fein einstellen, und damit trefft ihr später das Ziel.</Part>
+      <Part title="Vorsicht beim Stopp">In der Mitte fliegt der Ball am weitesten, davor und dahinter kürzer. Das kann ein Versuch mit zwei Stufen nicht abbilden. Nehmt höchstens benachbarte Positionen, etwa 2 und 3 oder 3 und 4.</Part>
       <Part title="Wie viele">Drei sind üblich. Jeder weitere verdoppelt die Zahl der Würfe.</Part>
     </>
   ),

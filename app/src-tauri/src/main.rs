@@ -36,6 +36,7 @@ fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
         commands::project_found,
         commands::project_continue,
         commands::project,
+        commands::material_export,
         commands::step,
         commands::invite,
         commands::role_set,

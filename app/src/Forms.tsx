@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  call, Cell, Factor, Form, fromForm, num, parseNumber, plain, plural, Preview, Project, settingText, signed, Solved, Step, toForm,
+  call, Cell, Factor, Form, fromForm, num, parseNumber, plain, plural, Preview, Project, Setting, settingText, signed, Solved, Step, toForm,
 } from "./api";
 import { useAct } from "./shell";
 import { Banner, Pill, Stat } from "./ui";
@@ -126,74 +126,102 @@ export function RuleForm(props: Props) {
   );
 }
 
-/** Die Faktoren des simulierten Katapults, mit ihren Grenzen und einer guten ersten Wahl. */
-const SIM: Record<string, { name: string; unit: string; min: number; max: number; low: number; high: number; step: number }> = {
-  pull_angle: { name: "Abzugswinkel", unit: "Grad", min: 130, max: 170, low: 140, high: 160, step: 1 },
-  stop_angle: { name: "Stoppwinkel", unit: "Grad", min: 70, max: 110, low: 80, high: 100, step: 1 },
-  band_position: { name: "Gummiposition", unit: "cm", min: 8, max: 18, low: 11, high: 15, step: 0.5 },
-  cup_position: { name: "Becherposition", unit: "cm", min: 8, max: 22, low: 12, high: 18, step: 0.5 },
-  pivot_height: { name: "Drehpunkthöhe", unit: "cm", min: 8, max: 18, low: 11, high: 15, step: 0.5 },
-  ball_weight: { name: "Ballgewicht", unit: "g", min: 5, max: 30, low: 10, high: 20, step: 5 },
-};
-interface Line { sim: string; name: string; unit: string; low: string; high: string; step: string; two: boolean }
-const simLine = (sim: string): Line => ({ sim, name: SIM[sim].name, unit: SIM[sim].unit, low: plain(SIM[sim].low), high: plain(SIM[sim].high), step: plain(SIM[sim].step), two: false });
-const EMPTY: Line = { sim: "", name: "", unit: "", low: "", high: "", step: "", two: false };
+/** Die fünf Einstellungen des Katapults, wie im Kern (`sta-sim`), mit einer guten ersten Wahl. */
+const PARTS: { part: string; name: string; unit: string; min: number; max: number; vary: boolean; low: number; high: number; value: number }[] = [
+  { part: "pull_angle", name: "Abzugswinkel", unit: "Grad", min: 150, max: 180, vary: true, low: 160, high: 180, value: 170 },
+  { part: "stop_position", name: "Stoppposition", unit: "", min: 1, max: 6, vary: false, low: 2, high: 3, value: 3 },
+  { part: "tower_position", name: "Turmposition", unit: "", min: 1, max: 4, vary: true, low: 2, high: 4, value: 3 },
+  { part: "hook_position", name: "Hakenposition", unit: "", min: 1, max: 5, vary: true, low: 2, high: 4, value: 3 },
+  { part: "cup_position", name: "Becherposition", unit: "", min: 2, max: 6, vary: false, low: 5, high: 6, value: 6 },
+];
+interface Line { name: string; unit: string; low: string; high: string; step: string; two: boolean }
+const EMPTY: Line = { name: "", unit: "", low: "", high: "", step: "", two: false };
+
+function Position({ name, part, value, onChange }: { name: string; part: { min: number; max: number }; value: number; onChange: (value: number) => void }) {
+  return (
+    <select aria-label={name} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {Array.from({ length: part.max - part.min + 1 }, (_, i) => part.min + i).map((v) => <option key={v} value={v}>{v}</option>)}
+    </select>
+  );
+}
 
 export function FactorsForm(props: Props) {
   const { project, step } = props;
-  const [lines, setLines] = useState<Line[]>(() => {
-    if (step.factors.length) return step.factors.map((f) => ({ sim: f.sim ?? "", name: f.name, unit: f.unit, low: plain(f.low), high: plain(f.high), step: plain(f.step), two: levels(f) === 2 }));
-    return project.simulated ? ["pull_angle", "stop_angle", "band_position"].map(simLine) : [EMPTY, EMPTY, EMPTY];
-  });
-  const set = (i: number, change: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...change } : l)));
-  const read = lines.map((l) => {
+  const [parts, setParts] = useState(() => PARTS.map((p) => {
+    if (!step.form) return p;
+    const factor = step.factors.find((f) => f.part === p.part);
+    return factor ? { ...p, vary: true, low: factor.low, high: factor.high } : { ...p, vary: false, value: step.fixed.find((f) => f.name === p.name)?.value ?? p.value };
+  }));
+  const [own, setOwn] = useState<Line[]>(() => step.factors.filter((f) => !f.part).map((f) => ({ name: f.name, unit: f.unit, low: plain(f.low), high: plain(f.high), step: plain(f.step), two: levels(f) === 2 })));
+  const change = (i: number, to: Partial<(typeof PARTS)[number]>) => setParts(parts.map((p, k) => (k === i ? { ...p, ...to } : p)));
+  const set = (i: number, to: Partial<Line>) => setOwn(own.map((l, k) => (k === i ? { ...l, ...to } : l)));
+  const read = own.map((l) => {
     const low = parseNumber(l.low), high = parseNumber(l.high);
-    const gap = low !== null && high !== null ? high - low : null;
-    const by = l.two ? gap : parseNumber(l.step);
     if (low === null || high === null) return null;
-    if (l.sim) return { sim: l.sim, low: toForm(low), high: toForm(high) };
+    const by = l.two ? high - low : parseNumber(l.step);
     return l.name.trim() && by !== null && by > 0 ? { name: l.name.trim(), unit: l.unit.trim(), low: toForm(low), high: toForm(high), step: toForm(by) } : null;
   });
-  const free = Object.keys(SIM).filter((s) => !lines.some((l) => l.sim === s));
+  const varied = parts.filter((p) => p.vary);
+  const [hook, cup] = ["hook_position", "cup_position"].map((id) => parts.find((p) => p.part === id)!);
+  const count = varied.length + own.length;
+  const why = varied.some((p) => p.low >= p.high) ? "Tief muss kleiner sein als hoch."
+    : (cup.vary ? cup.low : cup.value) <= (hook.vary ? hook.high : hook.value) ? "Der Becher muss immer weiter außen sitzen als der Haken."
+    : count < 2 ? "Verstellt mindestens zwei Einstellungen."
+    : count > 6 ? "Höchstens sechs Faktoren gehen."
+    : read.every(Boolean) ? "" : "Der eigene Faktor braucht Name, beide Stufen und Teilung.";
+  const value = {
+    factors: [...varied.map((p) => ({ part: p.part, low: toForm(p.low), high: toForm(p.high) })), ...read],
+    fixed: parts.filter((p) => !p.vary).map((p) => ({ part: p.part, value: toForm(p.value) })),
+  };
   return (
-    <Sheet {...props} title="Faktoren" waiting="Überlegt gemeinsam, was sich an eurem Katapult verstellen lässt. Eintragen kann es die Projektleitung." button="Faktoren festlegen"
-      value={read.every(Boolean) ? { factors: read } : null} why="Jeder Faktor braucht Name, beide Stufen und Teilung."
-      saved={<FactorTable factors={step.factors} />}>
-      {lines.map((l, i) => (
+    <Sheet {...props} title="Faktoren" waiting="Überlegt gemeinsam, welche Einstellungen ihr im Versuch verstellt. Eintragen kann es die Projektleitung." button="Faktoren festlegen"
+      value={why ? null : value} why={why}
+      saved={<FactorTable factors={step.factors} fixed={step.fixed} />}>
+      <div className="group-body table-scroll">
+        <table className="table parts">
+          <thead><tr><th>Einstellung</th><th>Im Versuch</th><th>Tief</th><th>Hoch</th></tr></thead>
+          <tbody>{parts.map((p, i) => (
+            <tr key={p.part}>
+              <td>{p.name}<small>{p.min} bis {p.max} {p.unit}</small></td>
+              <td><select aria-label={`${p.name} im Versuch`} value={p.vary ? "vary" : "fixed"} onChange={(e) => change(i, { vary: e.target.value === "vary" })}><option value="vary">verstellen</option><option value="fixed">bleibt fest auf</option></select></td>
+              {p.vary ? (
+                <>
+                  <td><Position name={`${p.name} tief`} part={p} value={p.low} onChange={(low) => change(i, { low })} /></td>
+                  <td><Position name={`${p.name} hoch`} part={p} value={p.high} onChange={(high) => change(i, { high })} /></td>
+                </>
+              ) : <td colSpan={2}><Position name={`${p.name} fest`} part={p} value={p.value} onChange={(v) => change(i, { value: v })} /></td>}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {own.map((l, i) => (
         <fieldset key={i} className="factor">
-          <legend>Faktor {i + 1}{lines.length > 2 && <button type="button" className="link" onClick={() => setLines(lines.filter((_, k) => k !== i))}>Entfernen</button>}</legend>
-          {project.simulated ? (
-            <label className="field">Name<select value={l.sim} onChange={(e) => set(i, simLine(e.target.value))}>{[l.sim, ...free].map((s) => <option key={s} value={s}>{SIM[s].name}</option>)}</select>
-              <small>Geht von {plain(SIM[l.sim].min)} bis {plain(SIM[l.sim].max)} {SIM[l.sim].unit}.</small></label>
-          ) : (
-            <>
-              <label className="field">Name<input value={l.name} maxLength={40} placeholder="Winkel" onChange={(e) => set(i, { name: e.target.value })} /></label>
-              <label className="field">Einheit<input value={l.unit} maxLength={20} placeholder="Grad" onChange={(e) => set(i, { unit: e.target.value })} /></label>
-            </>
-          )}
+          <legend>Eigener Faktor<button type="button" className="link" onClick={() => setOwn(own.filter((_, k) => k !== i))}>Entfernen</button></legend>
+          <label className="field">Name<input value={l.name} maxLength={40} placeholder="Zahl der Gummis" onChange={(e) => set(i, { name: e.target.value })} /></label>
+          <label className="field">Einheit<input value={l.unit} maxLength={20} onChange={(e) => set(i, { unit: e.target.value })} /></label>
           <Num name="Tiefe Stufe" text={l.low} onChange={(low) => set(i, { low })} />
           <Num name="Hohe Stufe" text={l.high} onChange={(high) => set(i, { high })} />
-          {!project.simulated && (l.two ? null : <Num name="Teilung" text={l.step} onChange={(by) => set(i, { step: by })} />)}
-          {!project.simulated && <label className="check wide"><input type="checkbox" checked={l.two} onChange={(e) => set(i, { two: e.target.checked })} /><span>Es gibt nur diese beiden Stufen</span></label>}
+          {!l.two && <Num name="Teilung" text={l.step} onChange={(by) => set(i, { step: by })} hint="Kleinster Schritt, den ihr einstellen könnt." />}
+          <label className="check wide"><input type="checkbox" checked={l.two} onChange={(e) => set(i, { two: e.target.checked })} /><span>Es gibt nur diese beiden Stufen</span></label>
         </fieldset>
       ))}
-      {lines.length < 6 && (!project.simulated || free.length > 0) && (
-        <div><button type="button" onClick={() => setLines([...lines, project.simulated ? simLine(free[0]) : EMPTY])}>Weiterer Faktor</button></div>
-      )}
-      {!project.simulated && <p className="muted">Die Teilung ist der kleinste Schritt, den ihr einstellen könnt. Die App schlägt später nur Werte vor, die es am Katapult wirklich gibt.</p>}
+      {!project.simulated && count < 6 && <div><button type="button" onClick={() => setOwn([...own, EMPTY])}>Eigener Faktor</button></div>}
     </Sheet>
   );
 }
 
-function FactorTable({ factors }: { factors: Factor[] }) {
+function FactorTable({ factors, fixed }: { factors: Factor[]; fixed: Setting[] }) {
   return (
     <div className="group-body table-scroll">
       <table className="table">
         <thead><tr><th>Faktor</th><th className="num">Tief</th><th className="num">Hoch</th><th>Einstellbar</th></tr></thead>
-        <tbody>{factors.map((f) => (
-          <tr key={f.key}><td>{f.name}</td><td className="num">{settingText({ unit: f.unit, value: f.low })}</td><td className="num">{settingText({ unit: f.unit, value: f.high })}</td>
-            <td>{levels(f) === 2 ? "nur diese beiden Stufen" : `in Schritten von ${settingText({ unit: f.unit, value: f.step })}`}</td></tr>
-        ))}</tbody>
+        <tbody>
+          {factors.map((f) => (
+            <tr key={f.key}><td>{f.name}</td><td className="num">{settingText({ unit: f.unit, value: f.low })}</td><td className="num">{settingText({ unit: f.unit, value: f.high })}</td>
+              <td>{levels(f) === 2 ? "nur diese beiden Stufen" : `in Schritten von ${settingText({ unit: f.unit, value: f.step })}`}</td></tr>
+          ))}
+          {fixed.map((s) => <tr key={s.name} className="muted"><td>{s.name}</td><td className="num" colSpan={2}>{settingText(s)}</td><td>bleibt fest</td></tr>)}
+        </tbody>
       </table>
     </div>
   );

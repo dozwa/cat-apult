@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use crate::evaluate::{cm, combinations, evaluate, results, suggestions, Cell, Evaluation, Suggestion, ENGINE};
 use crate::judge::{question, verdict, Question, Verdict};
-use crate::setup::{factors, is_grid, measuring, slots, target, throws, FactorSpec, Setting, Target};
+use crate::setup::{describe_fixed, factors, is_grid, measuring, slots, target, throws, FactorSpec, Setting, Target};
 use crate::work::{blocked, capture, done, missing, step_of, Capture};
 
 /// In welcher Rolle dieses Gerät auf ein Projekt schaut.
@@ -184,6 +184,8 @@ pub struct StepView {
     /// Fehlt, solange die Gruppe es noch nicht festgelegt hat.
     pub target: Option<Target>,
     pub factors: Vec<FactorSpec>,
+    /// Einstellungen des Katapults, die im ganzen Versuch gleich bleiben.
+    pub fixed: Vec<Setting>,
     /// Was an den Angaben auffällt, ohne sie zu verbieten.
     pub notices: Vec<String>,
     /// Einstellungen, mit denen das Modell das Ziel trifft.
@@ -411,6 +413,7 @@ pub fn step(device: &Device, id: &Uuid, step: &str, all: bool) -> Result<StepVie
         blocked: blocked(&state, found),
         target: target(&state).ok(),
         factors: factors(&state).unwrap_or_default(),
+        fixed: describe_fixed(&state),
         notices: notices(&state, found.id),
         // Solange das Modell noch nicht berechnet ist, gibt es auch keine Vorschläge.
         suggestions: match found.id {

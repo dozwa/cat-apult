@@ -1,12 +1,14 @@
-//! Simuliertes Katapult für den Übungsmodus.
+//! Simuliertes Katapult für den Übungsmodus: das klassische Six-Sigma-Katapult mit seinen fünf Einstellungen.
 //!
-//! Die mittlere Weite folgt dem Modell des Python-Pakets `statapult` (Repo PM_QM): Grundweite, Haupteffekte, zwei
-//! Krümmungen und sieben Wechselwirkungen, alles in kodierten Einheiten über den ganzen Verstellbereich.
+//! Gerechnet wird die Mechanik: Das Gummi beschleunigt den Arm vom Abzugswinkel bis zum Stoppstift, danach fliegt der
+//! Ball mit Luftwiderstand. Die Lage der Bohrungen folgt der üblichen Bauform; Härte des Gummis und Trägheit des Arms
+//! sind an veröffentlichten Messwerten eines solchen Katapults angepasst (S. Gordon, Georgia Tech, NDIA 2005: 2³-Plan
+//! mit Turmposition 2/3, Stoppposition 4/5 und Abzugswinkel 160/180). Alle Effekte zeigen in dieselbe Richtung und haben
+//! dieselbe Größenordnung; der Abzugswinkel wirkt hier nur etwa halb so stark, einzelne Weiten weichen im Mittel um rund
+//! 25 cm ab. Ein gebautes Katapult wirft also anders weit.
 //!
 //! Ein Wurf hängt nur von der [`World`], seiner Kennung und der Einstellung ab. Er fällt deshalb auf jedem Laptop einer
 //! Gruppe gleich aus, auch wenn zwei Personen dieselbe Nummer simulieren.
-//!
-//! Das simulierte Katapult hat andere Faktoren als die selbst gebauten. Die App sagt das dazu.
 
 use serde::{Deserialize, Serialize};
 use sta_stats::Rng;
@@ -18,15 +20,20 @@ const THROWING: f64 = 4.7;
 const MEASURING: f64 = 1.0;
 const PERSONS: f64 = 0.4;
 
+/// Die fünf Einstellungen des Katapults. Positionen sind nummerierte Bohrungen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Factor {
+    /// Wie weit der Arm zurückgezogen wird; bei 180 Grad liegt er waagerecht.
     PullAngle,
-    StopAngle,
-    BandPosition,
+    /// Welche Bohrung den Arm stoppt. 1 stoppt früh und steil, 6 spät und flach.
+    StopPosition,
+    /// Über welche Bohrung des Turms das Gummi läuft. 1 ist unten.
+    TowerPosition,
+    /// Wo das Gummi am Arm hängt. 1 liegt am Drehpunkt.
+    HookPosition,
+    /// Wo der Becher am Arm sitzt. Haken und Becher teilen sich die sechs Bohrungen.
     CupPosition,
-    PivotHeight,
-    BallWeight,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -41,25 +48,16 @@ pub struct FactorInfo {
     pub step: f64,
 }
 
-pub const FACTORS: [FactorInfo; 6] = [
-    info(Factor::PullAngle, "Abzugswinkel", "Grad", 130.0, 170.0, 150.0, 1.0),
-    info(Factor::StopAngle, "Stoppwinkel", "Grad", 70.0, 110.0, 90.0, 1.0),
-    info(Factor::BandPosition, "Gummiposition", "cm", 8.0, 18.0, 13.0, 0.5),
-    info(Factor::CupPosition, "Becherposition", "cm", 8.0, 22.0, 15.0, 0.5),
-    info(Factor::PivotHeight, "Drehpunkthöhe", "cm", 8.0, 18.0, 13.0, 0.5),
-    info(Factor::BallWeight, "Ballgewicht", "g", 5.0, 30.0, 10.0, 5.0),
+pub const FACTORS: [FactorInfo; 5] = [
+    info(Factor::PullAngle, "Abzugswinkel", "Grad", 150.0, 180.0, 170.0),
+    info(Factor::StopPosition, "Stoppposition", "", 1.0, 6.0, 3.0),
+    info(Factor::TowerPosition, "Turmposition", "", 1.0, 4.0, 3.0),
+    info(Factor::HookPosition, "Hakenposition", "", 1.0, 5.0, 3.0),
+    info(Factor::CupPosition, "Becherposition", "", 2.0, 6.0, 6.0),
 ];
 
-const fn info(
-    factor: Factor,
-    name: &'static str,
-    unit: &'static str,
-    min: f64,
-    max: f64,
-    default: f64,
-    step: f64,
-) -> FactorInfo {
-    FactorInfo { factor, name, unit, min, max, default, step }
+const fn info(factor: Factor, name: &'static str, unit: &'static str, min: f64, max: f64, default: f64) -> FactorInfo {
+    FactorInfo { factor, name, unit, min, max, default, step: 1.0 }
 }
 
 impl Factor {
@@ -73,55 +71,87 @@ impl Factor {
 pub struct Settings(pub Vec<(Factor, f64)>);
 
 impl Settings {
-    fn get(&self, factor: Factor) -> f64 {
+    pub fn get(&self, factor: Factor) -> f64 {
         self.0.iter().find(|(f, _)| *f == factor).map_or(factor.info().default, |(_, v)| *v)
     }
 
-    /// Kodiert über den ganzen Verstellbereich.
-    fn coded(&self, factor: Factor) -> f64 {
-        let i = factor.info();
-        (self.get(factor) - (i.max + i.min) / 2.0) / ((i.max - i.min) / 2.0)
-    }
-
-    /// Prüft, ob sich das Katapult so einstellen lässt.
-    pub fn check(&self) -> Result<(), String> {
+    /// Prüft jede Einstellung für sich.
+    pub fn check_range(&self) -> Result<(), String> {
         for (factor, value) in &self.0 {
             let i = factor.info();
             if !(i.min..=i.max).contains(value) {
-                return Err(format!("{} geht nur von {} bis {} {}.", i.name, i.min, i.max, i.unit));
+                return Err(format!("{} geht nur von {} bis {} {}.", i.name, i.min, i.max, i.unit).replace(" .", "."));
             }
         }
         Ok(())
     }
+
+    /// Prüft, ob sich das Katapult so einstellen lässt.
+    pub fn check(&self) -> Result<(), String> {
+        self.check_range()?;
+        match self.get(Factor::CupPosition) > self.get(Factor::HookPosition) {
+            true => Ok(()),
+            false => Err("Der Becher muss weiter außen am Arm sitzen als der Haken.".into()),
+        }
+    }
 }
 
-const BASE: f64 = 340.0;
-const MAIN: [(Factor, f64); 6] = [
-    (Factor::PullAngle, 57.0),
-    (Factor::StopAngle, 42.0),
-    (Factor::BandPosition, 50.0),
-    (Factor::CupPosition, 29.0),
-    (Factor::PivotHeight, 21.0),
-    (Factor::BallWeight, -38.0),
-];
-const SQUARES: [(Factor, f64); 2] = [(Factor::StopAngle, -17.0), (Factor::CupPosition, -13.0)];
-const TOGETHER: [(Factor, Factor, f64); 7] = [
-    (Factor::PullAngle, Factor::BandPosition, 10.0),
-    (Factor::PullAngle, Factor::StopAngle, 7.0),
-    (Factor::StopAngle, Factor::BandPosition, 6.0),
-    (Factor::PullAngle, Factor::CupPosition, 5.0),
-    (Factor::BandPosition, Factor::CupPosition, 4.0),
-    (Factor::StopAngle, Factor::CupPosition, 3.0),
-    (Factor::CupPosition, Factor::BallWeight, -4.0),
-];
+// Maße in Metern vom Drehpunkt aus, Winkel in Grad wie auf der Skala.
+const FIRST_HOLE: f64 = 0.15;
+const HOLE_SPACING: f64 = 0.04;
+const TOWER: f64 = 0.135;
+const FIRST_PIN: f64 = 0.14;
+const PIN_SPACING: f64 = 0.03;
+/// Knopf am Fuß des Turms, an dem das Gummi endet: waagerecht, senkrecht.
+const KNOB: (f64, f64) = (0.18, 0.0);
+const FIRST_STOP: f64 = 146.0;
+const STOP_SPACING: f64 = 13.0;
+/// Vorderste Kante des Bodenbretts; ab hier wird gemessen.
+const FRONT: f64 = 0.30;
+/// Höhe des Balls über dem Boden, wenn der Arm waagerecht liegt.
+const HEIGHT: f64 = 0.06;
 
-/// Mittlere Weite in cm, ohne Streuung.
+/// Gummi (N/m, entspannte Länge in m), Arm (kg·m², Moment des Gewichts in N·m) und Tischtennisball (kg, Widerstand in 1/m).
+const STIFFNESS: f64 = 305.2;
+const SLACK: f64 = 0.34;
+const INERTIA: f64 = 0.040;
+const WEIGHT: f64 = 0.25 * GRAVITY * 0.17;
+const BALL: f64 = 0.0027;
+const DRAG: f64 = 0.1257;
+const GRAVITY: f64 = 9.81;
+
+/// Mittlere Weite in cm ab der Vorderkante, ohne Streuung.
 pub fn mean_distance(settings: &Settings) -> f64 {
-    let x = |f| settings.coded(f);
-    let main: f64 = MAIN.iter().map(|(f, a)| a * x(*f)).sum();
-    let squares: f64 = SQUARES.iter().map(|(f, q)| q * x(*f).powi(2)).sum();
-    let together: f64 = TOGETHER.iter().map(|(f, g, b)| b * x(*f) * x(*g)).sum();
-    (BASE + main + squares + together).max(0.0)
+    let pull = settings.get(Factor::PullAngle).to_radians();
+    let stop = (FIRST_STOP - STOP_SPACING * (settings.get(Factor::StopPosition) - 1.0)).to_radians();
+    let hole = |n: f64| FIRST_HOLE + HOLE_SPACING * (n - 1.0);
+    let (hook, cup) = (hole(settings.get(Factor::HookPosition)), hole(settings.get(Factor::CupPosition)));
+    let pin = FIRST_PIN + PIN_SPACING * (settings.get(Factor::TowerPosition) - 1.0);
+    let band = |arm: f64| {
+        let length = (hook * arm.cos() - TOWER).hypot(hook * arm.sin() - pin) + (TOWER - KNOB.0).hypot(pin - KNOB.1);
+        STIFFNESS / 2.0 * (length - SLACK).max(0.0).powi(2)
+    };
+    let energy = band(pull) - band(stop) - WEIGHT * (stop.sin() - pull.sin());
+    let speed = cup * (2.0 * energy.max(0.0) / (INERTIA + BALL * cup * cup)).sqrt();
+    // Der Ball fliegt senkrecht zum Arm ab.
+    let away = stop - std::f64::consts::FRAC_PI_2;
+    let reached = flight(speed * away.cos(), speed * away.sin(), HEIGHT + cup * stop.sin());
+    (100.0 * (reached + cup * stop.cos() - FRONT)).max(0.0)
+}
+
+/// Wie weit ein Ball mit Luftwiderstand waagerecht fliegt, bis er den Boden berührt.
+fn flight(mut vx: f64, mut vy: f64, mut y: f64) -> f64 {
+    const DT: f64 = 0.001;
+    let mut x = 0.0;
+    loop {
+        let speed = vx.hypot(vy);
+        let (ax, ay) = (-DRAG * speed * vx, -GRAVITY - DRAG * speed * vy);
+        let (dx, dy) = (vx * DT + ax * DT * DT / 2.0, vy * DT + ay * DT * DT / 2.0);
+        if y + dy < 0.0 {
+            return x + dx * y / -dy;
+        }
+        (x, y, vx, vy) = (x + dx, y + dy, vx + ax * DT, vy + ay * DT);
+    }
 }
 
 /// Was in der Übung passiert. Die Kursleitung teilt es zu; die Gruppe erfährt es erst beim Aufdecken.
@@ -195,7 +225,7 @@ pub struct Truth {
 
 pub fn truth(levels: &[(Factor, f64, f64)], fixed: &Settings) -> Truth {
     let k = levels.len();
-    assert!((1..=6).contains(&k), "1 bis 6 Faktoren");
+    assert!((1..=5).contains(&k), "1 bis 5 Faktoren");
     let corners: Vec<(Vec<f64>, f64)> = (0..1usize << k)
         .map(|c| {
             let signs: Vec<f64> = (0..k).map(|i| if c >> i & 1 == 1 { 1.0 } else { -1.0 }).collect();

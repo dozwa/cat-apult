@@ -61,6 +61,7 @@ export function Result({ result }: { result: Evaluation }) {
             <Stat label="Anteil des Messens (%GRR)" value={`${num(g.percent_grr)} %`} detail="an der ganzen Streuung" />
             {g.distinct_categories !== null && <Stat label="Unterscheidbare Klassen" value={g.distinct_categories > 99 ? "über 99" : g.distinct_categories} detail="ab 5 brauchbar" />}
           </div>
+          <h3 className="chart-title">Abweichung vom Mittel aller Personen, Wurf für Wurf in cm</h3>
           <Differences persons={result.persons} rows={result.rows} />
           <div className="group-body table-scroll">
             <table className="table">
@@ -77,6 +78,7 @@ export function Result({ result }: { result: Evaluation }) {
       const dropped = result.effects.some((e) => !e.kept);
       return (
         <>
+          <h3 className="chart-title">Effekte in cm</h3>
           <Effects effects={result.effects.filter((e) => e.kept)} />
           <div className="group-body table-scroll" style={{ marginBottom: 18 }}>
             <table className="table">
@@ -94,7 +96,7 @@ export function Result({ result }: { result: Evaluation }) {
               </tbody>
             </table>
           </div>
-          {result.cells.length === 4 && <Interaction cells={result.cells} />}
+          {result.cells.length === 4 && <><h3 className="chart-title">Mittlere Weiten in cm</h3><Interaction cells={result.cells} /></>}
           <div className="stats">
             <Stat label="R²" value={`${num(result.r2 * 100)} %`} detail="der Unterschiede erklärt" />
             {result.r2_predicted !== null && <Stat label="R² für neue Würfe" value={`${num(Math.max(0, result.r2_predicted) * 100)} %`} detail="richtig vorhergesagt" />}

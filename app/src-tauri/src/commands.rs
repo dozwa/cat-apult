@@ -1,7 +1,9 @@
 //! Befehle für die Oberfläche: dünne Hüllen über `sta-core` und `sta-lab`.
 
+use std::io::Write;
 use std::sync::Arc;
 
+use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sta_core::{
@@ -278,6 +280,40 @@ pub fn project_continue(app: Shared, project: Uuid, assignment: Uuid) -> Answer<
 #[tauri::command(async)]
 pub fn project(app: Shared, id: Uuid) -> Answer<ProjectView> {
     sta_lab::project(&*app.device()?, &id).map_err(text)
+}
+
+/// Ein Diagramm, gezeichnet von der Oberfläche: Name ohne Endung, SVG als Text, PNG in Base64.
+#[derive(Deserialize)]
+pub struct Image {
+    name: String,
+    svg: String,
+    png: String,
+}
+
+/// Material für den Bericht als ZIP.
+#[tauri::command(async)]
+pub fn material_export(app: Shared, project: Uuid, path: String, images: Vec<Image>) -> Answer<()> {
+    let texts = sta_lab::export(&*app.device()?, &project).map_err(text)?;
+    let file = pack(texts, images)?;
+    std::fs::write(&path, file).map_err(|e| format!("Das Material lässt sich dort nicht speichern: {e}"))
+}
+
+fn pack(texts: Vec<sta_lab::File>, images: Vec<Image>) -> Answer<Vec<u8>> {
+    let mut files: Vec<(String, Vec<u8>)> = texts.into_iter().map(|(name, t)| (name, t.into_bytes())).collect();
+    for image in images {
+        if !image.name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            return Err("Ein Bild hat einen ungültigen Namen.".into());
+        }
+        let png = base64::engine::general_purpose::STANDARD.decode(image.png);
+        files.push((format!("grafiken/{}.png", image.name), png.map_err(|_| "Ein Bild ist beschädigt.")?));
+        files.push((format!("grafiken/svg/{}.svg", image.name), image.svg.into_bytes()));
+    }
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, content) in files {
+        zip.start_file(name, zip::write::SimpleFileOptions::default()).map_err(text)?;
+        zip.write_all(&content).map_err(text)?;
+    }
+    Ok(zip.finish().map_err(text)?.into_inner())
 }
 
 #[tauri::command(async)]

@@ -55,9 +55,12 @@ export function CapturePart({ project, step, capture, all, setAll }: { project: 
     <section className="task">
       <h2>{title}</h2>
       {capture.setting.length > 0 && capture.next !== null && (
+        <>
         <div className="settings-line">{capture.setting.map((s, i) => (
           <div key={s.name}><small>{s.name}</small><strong>{settingText(s)}</strong>{capture.changed[i] && !capture.simulated && <Pill tone="yellow">verstellen</Pill>}</div>
         ))}</div>
+        {step.fixed.length > 0 && <p className="muted">Bleibt gleich: {step.fixed.map((f) => `${f.name} ${settingText(f)}`).join(", ")}.</p>}
+        </>
       )}
       {capture.grid ? (
         capture.simulated ? (

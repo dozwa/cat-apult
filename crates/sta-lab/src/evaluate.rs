@@ -5,13 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 use sta_core::{Result, Scenario, State, Template};
 use sta_sim::Settings;
+
 use sta_stats::{
     capability, control_chart, gage_rr, prune, shapiro_wilk, summarize, type1, Capability, ControlChart, FitOptions,
     GageRr, Model, Observation, Prediction, PruneStep, Reading, Summary, Term,
 };
 
 use crate::setup::{
-    chosen, de, describe, design, factors, measuring, slots, target, thousandths, FactorSpec, Setting, Target,
+    chosen, de, describe, design, factors, fixed, measuring, slots, target, thousandths, FactorSpec, Setting, Target,
 };
 use crate::{conflict, invalid};
 
@@ -77,6 +78,15 @@ pub struct Cell {
     pub mean: f64,
 }
 
+/// Ein Term der Gleichung, mit der vorhergesagt wird.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Coefficient {
+    pub name: String,
+    pub value: f64,
+    pub se: Option<f64>,
+    pub p: Option<f64>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Residual {
     pub number: u32,
@@ -129,6 +139,9 @@ pub enum Evaluation {
         p_lack_of_fit: Option<f64>,
         p_curvature: Option<f64>,
         residuals: Vec<Residual>,
+        coefficients: Vec<Coefficient>,
+        /// Die Gleichung in kodierten Stufen: tief −1, hoch +1.
+        equation: String,
         /// Was beim Ausdünnen geschah, und was sonst auffällt.
         notes: Vec<String>,
     },
@@ -410,6 +423,20 @@ fn evaluate_model(state: &State) -> Result<Evaluation> {
         let (i, j) = (top.next().unwrap_or(0), top.next().unwrap_or(1));
         (i.min(j), i.max(j))
     });
+    let coefficients: Vec<Coefficient> = model
+        .coefficients
+        .iter()
+        .map(|c| Coefficient { name: term_name(&t.factors, c.term), value: c.value, se: c.se, p: c.p })
+        .collect();
+    let part = |c: &Coefficient| {
+        let sign = if c.value < 0.0 { "−" } else { "+" };
+        format!(" {sign} {} · {}", format!("{:.1}", c.value.abs()).replace('.', ","), c.name)
+    };
+    let equation = format!(
+        "Weite in cm = {}{}",
+        format!("{:.1}", coefficients[0].value).replace('.', ","),
+        coefficients[1..].iter().map(part).collect::<String>()
+    );
     let residuals = t.numbers.iter().zip(model.fitted.iter().zip(&model.residuals));
     Ok(Evaluation::Model {
         cells: cells(&t, pair),
@@ -420,6 +447,8 @@ fn evaluate_model(state: &State) -> Result<Evaluation> {
         p_curvature: model.p_curvature,
         residuals: residuals.map(|(n, (f, r))| Residual { number: *n, fitted: *f, residual: *r }).collect(),
         effects: effects.into_iter().map(|(_, e)| e).collect(),
+        coefficients,
+        equation,
         notes,
     })
 }
@@ -645,8 +674,8 @@ pub(crate) fn truth(state: &State) -> Result<Option<Truth>> {
         return Ok(None);
     }
     let (factors, model) = model(state)?;
-    let levels: Vec<_> = factors.iter().filter_map(|f| f.sim.map(|s| (s, f.low, f.high))).collect();
-    let truth = sta_sim::truth(&levels, &Settings::default());
+    let levels: Vec<_> = factors.iter().filter_map(|f| f.part.map(|s| (s, f.low, f.high))).collect();
+    let truth = sta_sim::truth(&levels, &Settings(fixed(state)?));
     let found = |term: Term| model.coefficient(term).map_or(0.0, |c| 2.0 * c.value);
     let main = truth.main.iter().enumerate().map(|(i, e)| (Term::Factor(i), *e));
     let together = truth.together.iter().map(|(i, j, e)| (Term::Interaction(*i, *j), *e));

@@ -9,6 +9,7 @@ import { Help } from "./Help";
 import { Home } from "./Home";
 import { explained as explains, Lookup } from "./Lookup";
 import { Log } from "./Log";
+import { Material } from "./Material";
 import { Settings } from "./Settings";
 import { read, write } from "./appearance";
 import { Route, Shell, ShellContext, useShell } from "./shell";
@@ -90,6 +91,7 @@ export function App() {
             {route.page === "project" && open && part && (
               part === "group" ? <Group project={open} />
                 : part === "log" ? <Log project={open} />
+                : part === "material" ? <Material project={open} />
                   : <StepPage key={`${open.id}/${part}`} project={open} step={part} />
             )}
           </main>
@@ -216,6 +218,7 @@ function ProjectNav({ project, part }: { project: Project; part: string }) {
       <div className="nav-section">Projekt</div>
       {project.course && <Item active={part === "group"} icon="people" onClick={() => to("group")}>Gruppe</Item>}
       <Item active={part === "log"} icon="inbox" onClick={() => to("log")}>Verlauf</Item>
+      <Item active={part === "material"} icon="file" onClick={() => to("material")}>Für den Bericht</Item>
     </>
   );
 }

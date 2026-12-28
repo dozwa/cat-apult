@@ -84,11 +84,11 @@ export interface Capture {
   open: [number, number][]; others: number[]; next: number | null; setting: Setting[]; changed: boolean[];
 }
 /** `step` ist die Teilung, gezählt ab der tiefen Stufe. */
-export interface Factor { key: string; name: string; unit: string; low: number; high: number; step: number; sim: string | null }
+export interface Factor { key: string; name: string; unit: string; low: number; high: number; step: number; part: string | null }
 export type Form = Record<string, unknown>;
 export interface StepRow { number: number; reading: number; person: string | null; cm: number | null; from: string; setting: Setting[] }
 export interface Step {
-  id: string; title: string; stage: StageId; done: boolean; blocked: string | null; target: Target | null; factors: Factor[];
+  id: string; title: string; stage: StageId; done: boolean; blocked: string | null; target: Target | null; factors: Factor[]; fixed: Setting[];
   notices: string[]; suggestions: { values: number[]; cm: number }[];
   capture: Capture | null;
   inbox: { id: string; from: string; at: string; values: [number, number, number | null][]; problem: string | null }[];

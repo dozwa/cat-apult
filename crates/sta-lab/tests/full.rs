@@ -94,13 +94,12 @@ fn the_simulated_catapult_goes_through_all_five_stages() {
     assert!(l.form_error("measuring_rule", json!({"tool": "Maßband"})).contains("Messvorschrift"));
     l.form("measuring_rule", agreed());
     let factors = json!({"factors": [
-        {"sim": "pull_angle", "low": 140_000, "high": 160_000},
-        {"sim": "stop_angle", "low": 80_000, "high": 100_000},
-        {"sim": "band_position", "low": 11_000, "high": 15_000},
-    ]});
+        {"part": "pull_angle", "low": 160_000, "high": 180_000},
+        {"part": "tower_position", "low": 2_000, "high": 4_000},
+        {"part": "hook_position", "low": 2_000, "high": 4_000},
+    ], "fixed": [{"part": "stop_position", "value": 3_000}, {"part": "cup_position", "value": 6_000}]});
     l.form("factors", factors);
-    let (low, high) =
-        (json!({"a": 140_000, "b": 80_000, "c": 11_000}), json!({"a": 160_000, "b": 100_000, "c": 15_000}));
+    let (low, high) = (json!({"a": 160_000, "b": 2_000, "c": 2_000}), json!({"a": 180_000, "b": 4_000, "c": 4_000}));
     let throws = |at: &Value| -> Vec<i64> {
         let state = l.d.state(&l.p).unwrap();
         (1..=3).map(|n| (try_out(&state, at, "geometry", n).unwrap() * 1000.0) as i64).collect()
@@ -111,7 +110,7 @@ fn the_simulated_catapult_goes_through_all_five_stages() {
     assert!(l.view("target").notices.iter().any(|n| n.contains("ragt darüber hinaus")));
     l.form("target", json!({"cm": 350_000, "tolerance": 15_000}));
     assert_eq!(l.view("target").notices.len(), 1);
-    l.form("start_setting", json!({"a": 155_000, "b": 95_000, "c": 14_000, "throws": 10}));
+    l.form("start_setting", json!({"a": 176_000, "b": 3_000, "c": 4_000, "throws": 10}));
     l.collect("test_throws", |_, _, _| None);
     l.run("test_throws");
     assert_eq!(l.judge("test_throws").choice, "good");
@@ -120,9 +119,9 @@ fn the_simulated_catapult_goes_through_all_five_stages() {
         .form_error(
             "factors",
             json!({"factors": [
-                {"sim": "pull_angle", "low": 130_000, "high": 160_000},
-                {"sim": "stop_angle", "low": 80_000, "high": 100_000},
-                {"sim": "band_position", "low": 11_000, "high": 15_000},
+                {"part": "pull_angle", "low": 150_000, "high": 180_000},
+                {"part": "tower_position", "low": 2_000, "high": 4_000},
+                {"part": "hook_position", "low": 2_000, "high": 4_000},
             ]})
         )
         .contains("Testwürfe"));
@@ -150,7 +149,7 @@ fn the_simulated_catapult_goes_through_all_five_stages() {
     let Evaluation::Model { effects, r2_predicted, residuals, cells, .. } = l.run("model") else { panic!() };
     assert!(r2_predicted.unwrap() > 0.9 && residuals.len() == 28 && cells.len() == 4);
     let kept: Vec<&str> = effects.iter().filter(|e| e.kept).map(|e| e.name.as_str()).collect();
-    assert!(["Abzugswinkel", "Stoppwinkel", "Gummiposition"].iter().all(|f| kept.contains(f)), "{kept:?}");
+    assert!(["Abzugswinkel", "Turmposition", "Hakenposition"].iter().all(|f| kept.contains(f)), "{kept:?}");
     assert_eq!(l.judge("model").choice, "good");
     l.close(Stage::Analyze);
 
@@ -292,6 +291,68 @@ fn a_real_catapult_with_fixed_levels_and_failed_throws() {
     l.run("comparison");
     l.form("reflection", reflection());
     l.close(Stage::Control);
+
+    let files = export(&l.d, &l.p).unwrap();
+    let get = |name: &str| {
+        files.iter().find(|(n, _)| n == name).map(|(_, t)| t.as_str()).unwrap_or_else(|| panic!("{name} fehlt"))
+    };
+    let all = get("zusammenfassung.txt");
+    for part in [
+        "DEFINE",
+        "CONTROL",
+        "Weite in cm = ",
+        "%GRR",
+        "Cpk = ",
+        "330 ± 15 cm",
+        "Fehlerquellen: Gummi",
+        "Einordnung der App",
+    ] {
+        assert!(all.contains(part), "{part} fehlt in:\n{all}");
+    }
+    assert!(!all.contains("SIMULIERT"));
+    let trials = get("daten/12_trials.csv");
+    assert!(trials.starts_with('\u{feff}') && trials.lines().count() == 21, "{trials}");
+    assert_eq!(trials.lines().filter(|l| l.ends_with(';')).count(), 2, "ein Fehlwurf hat keine Weite");
+    for table in [
+        "13_model_effekte",
+        "13_model_koeffizienten",
+        "13_model_abweichungen",
+        "09_gage_rr_auswertung",
+        "17_control_chart_auswertung",
+        "19_comparison_auswertung",
+        "urteile",
+    ] {
+        let text = get(&format!("daten/{table}.csv"));
+        let width = |l: &str| l.matches(';').count();
+        assert!(
+            text.lines().count() > 1 && text.lines().all(|l| width(l) == width(text.lines().next().unwrap())),
+            "{table}"
+        );
+    }
+}
+
+#[test]
+fn an_export_shows_no_hidden_judgement_and_runs_no_formula() {
+    let l = Lone::new(true);
+    l.form("measuring_rule", json!({"agreed": true, "tool": "=HYPERLINK(1)", "note": ""}));
+    let factors = json!({"factors": [
+        {"part": "pull_angle", "low": 160_000, "high": 180_000},
+        {"part": "tower_position", "low": 2_000, "high": 4_000},
+    ]});
+    l.form("factors", factors);
+    let at = json!({"a": 170_000, "b": 3_000});
+    l.form("geometry", json!({"short": at, "long": at, "short_cm": [300_000, 300_000, 300_000], "long_cm": [400_000, 400_000, 400_000]}));
+    l.form("target", json!({"cm": 350_000, "tolerance": 15_000}));
+    l.form("start_setting", json!({"a": 170_000, "b": 3_000, "throws": 10}));
+    l.collect("test_throws", |_, _, _| None);
+    l.run("test_throws");
+    let j = l.view("test_throws").judgement.unwrap();
+    l.d.judge(&l.p, &j.id, "bad", "=1+1 GEHEIMGRUND").unwrap();
+    let text = |files: Vec<File>| files.into_iter().map(|(n, t)| n + &t).collect::<String>();
+    let before = text(export(&l.d, &l.p).unwrap());
+    assert!(!before.contains("GEHEIMGRUND") && before.contains("SIMULIERTE DATEN"));
+    l.d.reveal(&l.p, &j.id, vec![]).unwrap();
+    assert!(text(export(&l.d, &l.p).unwrap()).contains("\"'=1+1 GEHEIMGRUND\""));
 }
 
 #[test]
@@ -363,4 +424,32 @@ fn two_people_share_one_real_catapult() {
     let mut each = [open(&doc1, false), open(&doc2, false)];
     each.sort();
     assert_eq!((each, open(&doc1, true), open(&doc2, true), open(&lead, false)), ([0, 5], 5, 5, 0));
+}
+
+#[test]
+fn the_classic_catapult_keeps_hook_and_cup_apart() {
+    for simulated in [true, false] {
+        let l = Lone::new(simulated);
+        l.form("measuring_rule", agreed());
+        let form = |cup: i64, stop: Value| {
+            json!({"factors": [
+                {"part": "pull_angle", "low": 160_000, "high": 180_000},
+                {"part": "hook_position", "low": 2_000, "high": 4_000},
+            ], "fixed": [{"part": "cup_position", "value": cup}, stop]})
+        };
+        let stop = |v: i64| json!({"part": "stop_position", "value": v});
+        assert!(l.form_error("factors", form(4_000, stop(3_000))).contains("weiter außen"));
+        assert!(l.form_error("factors", form(6_000, stop(7_000))).contains("Stoppposition geht nur von 1 bis 6."));
+        assert!(l.form_error("factors", form(6_000, stop(2_500))).contains("ganze Zahlen"));
+        let twice = json!({"part": "hook_position", "value": 3_000});
+        assert!(l.form_error("factors", form(6_000, twice)).contains("zweimal"));
+        l.form("factors", form(5_000, stop(2_000)));
+        let v = l.view("factors");
+        assert_eq!((v.factors[1].step, v.factors[1].levels(), v.factors[1].has_center()), (1.0, 3, true));
+        let fixed: Vec<(&str, f64)> = v.fixed.iter().map(|s| (s.name.as_str(), s.value)).collect();
+        // Am echten Katapult hat die Gruppe den Turm nicht angegeben.
+        let expected = [("Stoppposition", 2.0), ("Turmposition", 3.0), ("Becherposition", 5.0)];
+        let expected: Vec<_> = expected.into_iter().filter(|(n, _)| simulated || *n != "Turmposition").collect();
+        assert_eq!(fixed, expected);
+    }
 }

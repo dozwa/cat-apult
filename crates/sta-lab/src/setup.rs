@@ -7,7 +7,7 @@
 use serde::Serialize;
 use serde_json::Value;
 use sta_core::{Result, State, Template};
-use sta_sim::{Factor, Settings, Throw, World, FACTORS};
+use sta_sim::{Factor, FactorInfo, Settings, Throw, World, FACTORS};
 use sta_stats::{generate, Alias, Design, DesignSpec, Fraction};
 
 use crate::{conflict, invalid};
@@ -45,8 +45,8 @@ pub struct FactorSpec {
     /// Teilung: So fein lässt sich der Faktor einstellen, gezählt ab der tiefen Stufe. Kennt das Katapult nur die
     /// beiden Stufen, ist sie so groß wie der Abstand.
     pub step: f64,
-    /// Zugehöriger Faktor des simulierten Katapults.
-    pub sim: Option<Factor>,
+    /// Welche der fünf Einstellungen des Katapults es ist. Leer bei einem eigenen Faktor.
+    pub part: Option<Factor>,
 }
 
 const FINE: f64 = 1e-6;
@@ -87,14 +87,15 @@ impl FactorSpec {
 
     /// Prüft eine Einstellung und sagt, was nicht passt.
     pub fn check(&self, value: f64) -> Result<()> {
-        let (name, unit) = (&self.name, &self.unit);
+        let name = &self.name;
+        let unit = if self.unit.is_empty() { String::new() } else { format!(" {}", self.unit) };
         if !(self.low - FINE..=self.high + FINE).contains(&value) {
             let (low, high) = (de(self.low), de(self.high));
-            return Err(invalid(format!("{name}: Getestet ist nur der Bereich von {low} bis {high} {unit}.")));
+            return Err(invalid(format!("{name}: Getestet ist nur der Bereich von {low} bis {high}{unit}.")));
         }
         match self.is_settable(value) {
             true => Ok(()),
-            false => Err(invalid(format!("{name} lässt sich nicht auf {} {unit} einstellen.", de(value)))),
+            false => Err(invalid(format!("{name} lässt sich nicht auf {}{unit} einstellen.", de(value)))),
         }
     }
 }
@@ -123,9 +124,9 @@ pub struct Setting {
 pub(crate) const KEYS: [&str; 6] = ["a", "b", "c", "d", "e", "f"];
 pub(crate) const FEWEST_FACTORS: usize = 2;
 const SHORT_TARGET: Target = Target { cm: 350.0, tolerance: 15.0 };
-const SHORT_LEVELS: [(Factor, f64, f64); 2] = [(Factor::PullAngle, 140.0, 160.0), (Factor::BandPosition, 11.0, 15.0)];
+const SHORT_LEVELS: [(Factor, f64, f64); 2] = [(Factor::PullAngle, 160.0, 180.0), (Factor::TowerPosition, 2.0, 4.0)];
 /// Damit beginnt jede Gruppe der Kurzübung. Das Katapult wirft dann zu weit, das Ziel liegt aber gut im Bereich.
-const SHORT_START: [f64; 2] = [155.0, 14.0];
+const SHORT_START: [f64; 2] = [172.0, 4.0];
 
 pub(crate) fn thousandths(form: &Value, key: &str) -> Option<f64> {
     form.get(key).and_then(Value::as_i64).map(|v| v as f64 / 1000.0)
@@ -140,7 +141,7 @@ fn form<'a>(state: &'a State, step: &str) -> Result<&'a Value> {
     state.forms.get(step).ok_or_else(|| conflict(format!("Es fehlt noch: {title}.")))
 }
 
-fn simulated(key: &str, factor: Factor, low: f64, high: f64) -> FactorSpec {
+fn known(key: &str, factor: Factor, low: f64, high: f64) -> FactorSpec {
     let info = factor.info();
     FactorSpec {
         key: key.into(),
@@ -149,17 +150,13 @@ fn simulated(key: &str, factor: Factor, low: f64, high: f64) -> FactorSpec {
         low,
         high,
         step: info.step,
-        sim: Some(factor),
+        part: Some(factor),
     }
 }
 
 pub fn factors(state: &State) -> Result<Vec<FactorSpec>> {
     if state.assignment.template == Template::Short {
-        return Ok(SHORT_LEVELS
-            .iter()
-            .zip(KEYS)
-            .map(|((f, low, high), key)| simulated(key, *f, *low, *high))
-            .collect());
+        return Ok(SHORT_LEVELS.iter().zip(KEYS).map(|((f, low, high), key)| known(key, *f, *low, *high)).collect());
     }
     read_factors(form(state, "factors")?, state.assignment.simulated)
 }
@@ -176,19 +173,12 @@ pub(crate) fn read_factors(form: &Value, is_simulated: bool) -> Result<Vec<Facto
             thousandths(entry, k).ok_or_else(|| invalid(format!("Faktor {}: {what} fehlt.", key.to_uppercase())))
         };
         let (low, high) = (number("low", "Die tiefe Stufe")?, number("high", "Die hohe Stufe")?);
-        let factor = if is_simulated {
-            let known = FACTORS.iter().find(|i| serde_json::to_value(i.factor).ok().as_ref() == entry.get("sim"));
-            let info = known.ok_or_else(|| invalid("Diesen Faktor hat das Übungskatapult nicht."))?;
-            if low < info.min || high > info.max {
-                return Err(invalid(format!(
-                    "{} geht nur von {} bis {} {}.",
-                    info.name,
-                    de(info.min),
-                    de(info.max),
-                    info.unit
-                )));
+        let factor = if is_simulated || entry.get("part").is_some() {
+            let part = part(entry)?;
+            for value in [low, high] {
+                Settings(vec![(part, value)]).check_range().map_err(invalid)?;
             }
-            simulated(key, info.factor, low, high)
+            known(key, part, low, high)
         } else {
             let (name, unit) = (text(entry, "name"), text(entry, "unit"));
             if name.is_empty() || name.chars().count() > 40 || unit.chars().count() > 20 {
@@ -198,7 +188,7 @@ pub(crate) fn read_factors(form: &Value, is_simulated: bool) -> Result<Vec<Facto
                 )));
             }
             let step = number("step", "Die Teilung")?;
-            FactorSpec { key: key.into(), name: name.into(), unit: unit.into(), low, high, step, sim: None }
+            FactorSpec { key: key.into(), name: name.into(), unit: unit.into(), low, high, step, part: None }
         };
         let name = &factor.name;
         if low >= high {
@@ -218,7 +208,61 @@ pub(crate) fn read_factors(form: &Value, is_simulated: bool) -> Result<Vec<Facto
         }
         factors.push(factor);
     }
+    // Haken und Becher teilen sich die Bohrungen: Auch bei der ungünstigsten Kombination sitzt der Becher außen.
+    let fixed = read_fixed(form, &factors)?;
+    let reach = |part: Factor, low: bool| {
+        let varied = factors.iter().find(|f| f.part == Some(part)).map(|f| if low { f.low } else { f.high });
+        varied.or_else(|| fixed.iter().find(|(f, _)| *f == part).map(|(_, v)| *v))
+    };
+    if let (Some(hook), Some(cup)) = (reach(Factor::HookPosition, false), reach(Factor::CupPosition, true)) {
+        let both = vec![(Factor::HookPosition, hook), (Factor::CupPosition, cup)];
+        Settings(both).check().map_err(invalid)?;
+    }
     Ok(factors)
+}
+
+/// Welche Einstellung des Katapults ein Eintrag meint.
+fn part(entry: &Value) -> Result<Factor> {
+    let known = FACTORS.iter().find(|i| serde_json::to_value(i.factor).ok().as_ref() == entry.get("part"));
+    known.map(|i| i.factor).ok_or_else(|| invalid("Diese Einstellung hat das Katapult nicht."))
+}
+
+/// Einstellungen, die im ganzen Versuch gleich bleiben. Die App nennt sie bei jedem Schritt mit Würfen.
+fn read_fixed(form: &Value, factors: &[FactorSpec]) -> Result<Vec<(Factor, f64)>> {
+    let mut fixed: Vec<(Factor, f64)> = Vec::new();
+    for entry in form.get("fixed").and_then(Value::as_array).into_iter().flatten() {
+        let part = part(entry)?;
+        let name = part.info().name;
+        let value = thousandths(entry, "value").ok_or_else(|| invalid(format!("{name}: Der Wert fehlt.")))?;
+        Settings(vec![(part, value)]).check_range().map_err(invalid)?;
+        if (value - value.round()).abs() > FINE {
+            return Err(invalid(format!("{name}: Möglich sind nur ganze Zahlen.")));
+        }
+        if fixed.iter().any(|(f, _)| *f == part) || factors.iter().any(|f| f.part == Some(part)) {
+            return Err(invalid(format!("{name} kommt zweimal vor.")));
+        }
+        fixed.push((part, value));
+    }
+    Ok(fixed)
+}
+
+/// Was fest bleibt, in der Reihenfolge der Einstellungen am Katapult.
+pub(crate) fn fixed(state: &State) -> Result<Vec<(Factor, f64)>> {
+    let factors = factors(state)?;
+    let said = match state.assignment.template {
+        Template::Short => Vec::new(),
+        Template::Full => read_fixed(form(state, "factors")?, &factors)?,
+    };
+    let open = FACTORS.iter().filter(|i| factors.iter().all(|f| f.part != Some(i.factor)));
+    let value = |i: &FactorInfo| said.iter().find(|(f, _)| *f == i.factor).map(|(_, v)| *v);
+    // Das simulierte Katapult steht immer irgendwo; beim echten nennt die App nur, was die Gruppe angegeben hat.
+    let value = |i: &FactorInfo| value(i).or(state.assignment.simulated.then_some(i.default));
+    Ok(open.filter_map(|i| value(i).map(|v| (i.factor, v))).collect())
+}
+
+pub(crate) fn describe_fixed(state: &State) -> Vec<Setting> {
+    let line = |(f, value): (Factor, f64)| Setting { name: f.info().name.into(), unit: f.info().unit.into(), value };
+    fixed(state).unwrap_or_default().into_iter().map(line).collect()
 }
 
 /// Liest eine Einstellung aller Faktoren.
@@ -395,8 +439,10 @@ fn world(state: &State) -> Result<World> {
     }
 }
 
-fn settings(factors: &[FactorSpec], values: &[f64]) -> Settings {
-    Settings(factors.iter().zip(values).filter_map(|(f, v)| f.sim.map(|s| (s, *v))).collect())
+fn settings(state: &State, values: &[f64]) -> Result<Settings> {
+    let mut all = fixed(state)?;
+    all.extend(factors(state)?.iter().zip(values).filter_map(|(f, v)| f.part.map(|s| (s, *v))));
+    Ok(Settings(all))
 }
 
 /// Wirft oder misst mit dem simulierten Katapult. `person` ist die wievielte messende Person (ab 0), in mm.
@@ -411,7 +457,7 @@ pub(crate) fn simulate(state: &State, step: &str, (number, reading): (u32, u32),
     let landing = match step {
         // Alle messen denselben markierten Punkt.
         "type1" => measuring(state)?.0,
-        _ => world.landing(throw, &settings(&factors(state)?, &setting_of(state, step, number)?)),
+        _ => world.landing(throw, &settings(state, &setting_of(state, step, number)?)?),
     };
     Ok((world.measure(throw, landing, person, 0) * 10.0).round() as i64)
 }
@@ -419,9 +465,8 @@ pub(crate) fn simulate(state: &State, step: &str, (number, reading): (u32, u32),
 /// Probewurf außerhalb des Protokolls, etwa beim Vermessen oder auf der Suche nach einer Einstellung. In cm.
 pub fn try_out(state: &State, values: &Value, series: &str, number: u32) -> Result<f64> {
     let world = world(state)?;
-    let factors = factors(state)?;
-    let at = read_setting(values, &factors)?;
+    let at = read_setting(values, &factors(state)?)?;
     let series = format!("probe-{series}");
     let throw = Throw { series: &series, number, of: 1 };
-    Ok(world.measure(throw, world.landing(throw, &settings(&factors, &at)), 0, 0))
+    Ok(world.measure(throw, world.landing(throw, &settings(state, &at)?), 0, 0))
 }
