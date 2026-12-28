@@ -1,4 +1,4 @@
-<img src="app/src-tauri/icons/128x128@2x.png" width="128" alt="">
+<img src="docs/logo.png" width="480" alt="Logo: Katze in der Silhouette eines Katapults">
 
 # Cat:apult
 

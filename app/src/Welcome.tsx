@@ -1,8 +1,8 @@
 // Erster Start: der eigene Name, oder ein gesicherter Schlüssel.
 
 import { useState } from "react";
-import launching from "./assets/cat-launching.png";
-import sitting from "./assets/cat-sitting.png";
+import launching from "./assets/logo-launching.png";
+import sitting from "./assets/logo-sitting.png";
 import { call } from "./api";
 import { pickOpen, useAct } from "./shell";
 import { Banner, Modal } from "./ui";
@@ -21,8 +21,7 @@ export function Welcome() {
       <div className="content-drag" data-tauri-drag-region style={{ position: "fixed", left: 0, right: 0 }} />
       <form className="setup-card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) begin(); }}>
         {/* Mit dem Namen ist die Katze bereit: Sie duckt sich, und der Schwanz schnellt hoch wie der Wurfarm. */}
-        <img className="setup-cat" src={name.trim() ? launching : sitting} alt="" />
-        <h1>Cat:apult</h1>
+        <h1><img className="setup-cat" src={name.trim() ? launching : sitting} alt="Cat:apult" /></h1>
         <p className="subtitle">Versuche am Katapult planen, durchführen und auswerten</p>
         <label className="field">
           Dein Name

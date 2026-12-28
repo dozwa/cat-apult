@@ -12,7 +12,7 @@ Cat:apult ist die Desktop-App (Rust, Tauri 2, React) für den DMAIC-Versuch am K
 - **Ein Fehlwurf ist kein Wert.** Er steht ohne Weite im Protokoll und geht in keine Rechnung ein; nirgends wird daraus eine Null.
 - **Nur Einstellbares vorschlagen:** Jeder Faktor hat eine Teilung (`FactorSpec::step`). Vorschläge und gelöste Werte liegen immer darauf und im getesteten Bereich.
 - **Name:** In Texten steht „Cat:apult“. Dateien, Pakete, Kennungen und das Repo schreiben „cat-apult“, denn ein Doppelpunkt ist in Dateinamen unter Windows verboten.
-- **Logo:** eine Pixelkatze in der Silhouette des Katapults, mit Gradskala auf dem Rücken (`app/src/assets/cat-*.png`). Die Symbole baut `python3 tools/icon.py`. Nur ganzzahlig vergrößern.
+- **Logo:** eine Pixelkatze in der Silhouette des Katapults, mit Gradskala auf dem Rücken (`app/src/assets/cat-*.png`). Die Symbole baut `python3 tools/icon.py`, die Logos mit Schriftzug `python3 tools/logo.py`. Nur ganzzahlig vergrößern.
 - **Oberfläche:** Regeln und Begriffe in `docs/INTERFACE.md`, Bausteine in `app/src/ui.tsx`. Die Seiten zeigen fertige Sichten aus `sta-lab`.
 - **Alte Protokolle bleiben gültig.** Einträge und Regeln nur ergänzen; eine strengere Regel macht vorhandene Projekte unlesbar.
 - **Einträge der Kursleitung hängen nicht vom Stand der Projektleitung ab** (Ausnahme: Übertragung, sie nennt ihren Anschluss). Begründung in `log.rs`.
