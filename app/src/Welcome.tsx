@@ -1,6 +1,7 @@
 // Erster Start: der eigene Name, oder ein gesicherter Schlüssel.
 
 import { useState } from "react";
+import logo from "../src-tauri/icons/icon.svg";
 import { call } from "./api";
 import { pickOpen, useAct } from "./shell";
 import { Banner, Modal } from "./ui";
@@ -18,7 +19,8 @@ export function Welcome() {
     <div className="setup">
       <div className="content-drag" data-tauri-drag-region style={{ position: "fixed", left: 0, right: 0 }} />
       <form className="setup-card" onSubmit={(e) => { e.preventDefault(); if (name.trim()) begin(); }}>
-        <h1>Statapult</h1>
+        <img className="setup-logo" src={logo} alt="" />
+        <h1>SetpointCatapult</h1>
         <p className="subtitle">Versuche am Katapult planen, durchführen und auswerten</p>
         <label className="field">
           Dein Name
@@ -54,7 +56,7 @@ function Restore({ name: before, onClose }: { name: string; onClose: () => void 
       <div className="field">
         Sicherungsdatei
         <span className="task-actions">
-          <button onClick={() => void pickOpen("statapult-schluessel", "Schlüsselsicherung").then((p) => p && setPath(p))}>Datei wählen …</button>
+          <button onClick={() => void pickOpen("setpoint-schluessel", "Schlüsselsicherung").then((p) => p && setPath(p))}>Datei wählen …</button>
           <span className="why">{path ? path.split(/[\\/]/).pop() : "Noch keine gewählt"}</span>
         </span>
       </div>

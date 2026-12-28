@@ -96,7 +96,7 @@ export function NewCourse({ start, onClose }: { start: Start; onClose: () => voi
       <label className="field">Kursname<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Qualitätsmanagement, Frühjahr" /></label>
       <AssignmentFields value={assignment} onChange={setAssignment} />
       <div className="fields">
-        <label className="field">Server<input value={server} spellCheck={false} onChange={(e) => setServer(e.target.value)} placeholder="statapult.example.org" /></label>
+        <label className="field">Server<input value={server} spellCheck={false} onChange={(e) => setServer(e.target.value)} placeholder="setpoint.example.org" /></label>
         <label className="field">Zugangswort des Servers<input type="password" value={token} autoComplete="off" onChange={(e) => setToken(e.target.value)} /></label>
         <label className="field">Letzter Kurstag<input type="date" value={ends} min={inMonths(0)} onChange={(e) => setEnds(e.target.value)} /></label>
       </div>

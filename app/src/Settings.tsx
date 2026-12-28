@@ -17,11 +17,11 @@ export function Settings({ start }: { start: Start }) {
   const { busy, act } = useAct();
   const { data: problems } = useView<[string, string][]>("problems", {}, revision);
   async function exportMail() {
-    const path = await pickSave("abgleich.statapult");
+    const path = await pickSave("abgleich.setpoint");
     if (path) await act(() => call("mail_export", { path }), "Datei gespeichert. Gib sie der anderen Person, sie liest sie unter Einstellungen ein.");
   }
   async function importMail() {
-    const path = await pickOpen("statapult", "Abgleich von Statapult");
+    const path = await pickOpen("setpoint", "Abgleich von SetpointCatapult");
     if (path) await act(() => call<number>("mail_import", { path }), (n) => `${plural(n, "Umschlag", "Umschläge")} eingelesen.`);
   }
   return (
@@ -44,7 +44,7 @@ export function Settings({ start }: { start: Start }) {
         <Row>
           <label htmlFor="server">Adresse</label>
           <span className="task-actions">
-            <input id="server" style={{ width: 240 }} value={server} spellCheck={false} placeholder="statapult.example.org" onChange={(e) => setServer(e.target.value)} />
+            <input id="server" style={{ width: 240 }} value={server} spellCheck={false} placeholder="setpoint.example.org" onChange={(e) => setServer(e.target.value)} />
             <button disabled={!server.trim() || server.trim() === start.server || busy} onClick={() => void act(() => call("server_set", { address: server }), "Adresse gespeichert.")}>Speichern</button>
           </span>
         </Row>
@@ -64,7 +64,7 @@ export function Settings({ start }: { start: Start }) {
           <ul className="log">{problems.slice(0, 20).map(([at, text], i) => <li key={i}><time dateTime={at}>{when(at)}</time><span>{text}</span></li>)}</ul>
         </Group>
       )}
-      <p className="muted">Statapult {start.version}. Deine Daten liegen in <span className="mono" style={{ overflowWrap: "anywhere" }}>{start.folder}</span>. <button className="link" onClick={() => go({ page: "help" })}>So funktioniert Statapult</button></p>
+      <p className="muted">SetpointCatapult {start.version}. Deine Daten liegen in <span className="mono" style={{ overflowWrap: "anywhere" }}>{start.folder}</span>. <button className="link" onClick={() => go({ page: "help" })}>So funktioniert SetpointCatapult</button></p>
       {saving && (
         <Backup title="Schlüssel sichern" intro="Mit der Datei und dem Passwort richtest du die App auf einem anderen Rechner wieder ein." onClose={() => setSaving(false)} onSaved={() => setSaving(false)} />
       )}

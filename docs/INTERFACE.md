@@ -1,6 +1,6 @@
 # Oberfläche: Regeln
 
-Statapult gehört zur selben Familie wie Lamella und queskat und folgt deren Regeln (`open-review-tool/docs/INTERFACE.md`). Hier steht, was davon in diesem Fenster gilt und was es nur hier gibt. Wer eine Seite baut oder ändert, hält sich daran; eine Abweichung kommt in die Tabelle am Ende, mit ihrem Grund.
+SetpointCatapult gehört zur selben Familie wie Lamella und queskat und folgt deren Regeln (`open-review-tool/docs/INTERFACE.md`). Hier steht, was davon in diesem Fenster gilt und was es nur hier gibt. Wer eine Seite baut oder ändert, hält sich daran; eine Abweichung kommt in die Tabelle am Ende, mit ihrem Grund.
 
 ## Aufbau
 

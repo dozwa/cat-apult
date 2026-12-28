@@ -195,7 +195,7 @@ impl Entry {
     fn compute_hash(&self) -> Result<String> {
         Ok(sha256_hex(
             to_canonical(&json!({
-                "statapult": 1,
+                "setpoint": 1,
                 "project": self.project,
                 "chain": self.chain,
                 "seq": self.seq,

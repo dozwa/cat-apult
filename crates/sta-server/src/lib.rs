@@ -1,4 +1,4 @@
-//! Leitungsinstanz von Statapult: eine Poststelle für versiegelte Umschläge.
+//! Leitungsinstanz von SetpointCatapult: eine Poststelle für versiegelte Umschläge.
 //!
 //! Der Server kennt weder Namen noch Werte. Er prüft, dass eine Anfrage vom Besitzer des Schlüssels stammt und dass
 //! beide Seiten im selben Kurs angemeldet sind. Gesperrt wird je Gerät, nie je Internetadresse: Ein ganzer Kurs kann

@@ -10,7 +10,7 @@ use crate::error::{integrity, invalid, Error, Result};
 use crate::identity::{random, Identity, PersonId};
 use crate::seal::{decrypt, encrypt};
 
-const FORMAT: &str = "statapult-schluessel";
+const FORMAT: &str = "setpoint-schluessel";
 pub const MIN_PASSWORD: usize = 10;
 
 #[derive(Serialize, Deserialize)]
@@ -51,11 +51,11 @@ pub fn backup(me: &Identity, password: &str) -> Result<String> {
 
 pub fn restore(text: &str, password: &str) -> Result<Identity> {
     let file: BackupFile =
-        serde_json::from_str(text).map_err(|_| invalid("Das ist keine Schlüsselsicherung von Statapult."))?;
+        serde_json::from_str(text).map_err(|_| invalid("Das ist keine Schlüsselsicherung von SetpointCatapult."))?;
     match (file.format.as_str(), file.version) {
         (FORMAT, 1) => {}
         (FORMAT, _) => return Err(Error::Newer),
-        _ => return Err(invalid("Das ist keine Schlüsselsicherung von Statapult.")),
+        _ => return Err(invalid("Das ist keine Schlüsselsicherung von SetpointCatapult.")),
     }
     let salt = B64.decode(&file.salt).map_err(|_| integrity("Die Sicherung ist beschädigt."))?;
     let secret: [u8; 32] = decrypt(&key(password, &salt, &file.person)?, &file.sealed)

@@ -127,7 +127,7 @@ function Join({ server, onClose }: { server: string | null; onClose: () => void 
       {changing ? (
         <label className="field">
           Adresse des Servers
-          <input value={address} spellCheck={false} onChange={(e) => setAddress(e.target.value)} placeholder="statapult.example.org" />
+          <input value={address} spellCheck={false} onChange={(e) => setAddress(e.target.value)} placeholder="setpoint.example.org" />
           <small>Sie steht neben dem Code. Die App merkt sie sich.</small>
         </label>
       ) : (

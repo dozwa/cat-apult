@@ -13,7 +13,7 @@ use tokio::sync::Notify;
 use crate::keys::Keys;
 
 /// Adresse, die eine veröffentlichte Fassung mitbringt. Ohne sie fragt die App danach.
-const SERVER: Option<&str> = option_env!("STATAPULT_SERVER");
+const SERVER: Option<&str> = option_env!("SETPOINT_SERVER");
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -55,7 +55,7 @@ pub fn server_address(text: &str) -> Result<String, String> {
     let name = host.split([':', '/']).next().unwrap_or_default();
     let local = name == "localhost" || name == "127.0.0.1";
     if name.is_empty() || host.contains(char::is_whitespace) || !(local || name.contains('.')) {
-        return Err("Das ist keine Adresse eines Servers, zum Beispiel statapult.example.org.".into());
+        return Err("Das ist keine Adresse eines Servers, zum Beispiel setpoint.example.org.".into());
     }
     match full.split("://").next() {
         Some("https") => Ok(full),
@@ -84,7 +84,7 @@ impl App {
 
     /// Öffnet die Datei dieser Person. Ab jetzt ist die App angemeldet.
     pub fn start(&self, me: Identity) -> Result<(), String> {
-        let file = rusqlite::Connection::open(self.dir.join("statapult.sqlite")).map_err(|e| e.to_string())?;
+        let file = rusqlite::Connection::open(self.dir.join("setpointcatapult.sqlite")).map_err(|e| e.to_string())?;
         let device = Device::open(me, file).map_err(|e| e.to_string())?;
         self.device.set(Mutex::new(device)).map_err(|_| "Es ist schon jemand angemeldet.".to_string())?;
         self.connect()
@@ -235,9 +235,9 @@ mod tests {
 
     #[test]
     fn a_server_address_is_completed_and_checked() {
-        assert_eq!(server_address(" statapult.example.org/ ").unwrap(), "https://statapult.example.org");
+        assert_eq!(server_address(" setpoint.example.org/ ").unwrap(), "https://setpoint.example.org");
         assert_eq!(server_address("http://127.0.0.1:8790").unwrap(), "http://127.0.0.1:8790");
-        for wrong in ["", "http://statapult.example.org", "irgendwas", "ftp://example.org", "https://", "a b.de"] {
+        for wrong in ["", "http://setpoint.example.org", "irgendwas", "ftp://example.org", "https://", "a b.de"] {
             assert!(server_address(wrong).is_err(), "{wrong}");
         }
     }

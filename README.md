@@ -1,4 +1,4 @@
-# Statapult
+# SetpointCatapult
 
 Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unterricht im Qualitätsmanagement. Gruppen planen, messen und werten gemeinsam aus; eine Übung mit simuliertem Katapult geht auch allein und ohne Netz.
 
@@ -40,7 +40,7 @@ npm run tauri dev
 Einstellungen und Container stehen in `server/`. Lasttest gegen einen laufenden Server:
 
 ```bash
-STATAPULT_TOKEN=… cargo run --release -p sta-server --example load -- https://… 40 180
+SETPOINT_TOKEN=… cargo run --release -p sta-server --example load -- https://… 40 180
 ```
 
 Muster und Teile stammen aus [Lamella](https://github.com/dozwa/lamella). Lizenz: MIT.

@@ -1,4 +1,4 @@
-//! Fachkern von Statapult: Protokoll, Rechte, Stufen, Datenpakete, verdeckte Urteile und Abgleich.
+//! Fachkern von SetpointCatapult: Protokoll, Rechte, Stufen, Datenpakete, verdeckte Urteile und Abgleich.
 
 mod backup;
 mod canonical;

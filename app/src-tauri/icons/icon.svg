@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Eine Katze in der Silhouette des Katapults: Hals und Kopf sind der Turm, der Schwanz ist der Wurfarm.
+       Farben aus design.json (PM_QM). Die Rasterbilder entstehen daraus mit „npx tauri icon“. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#0f4c5c"/>
+  <path d="M446 666 L264 378 Q230 322 262 262" stroke="#f7f9f9" stroke-width="62" stroke-linecap="round" fill="none"/>
+  <g fill="#f7f9f9">
+    <rect x="204" y="752" width="616" height="48" rx="24"/>
+    <path d="M276 776 C276 640 372 556 492 556 C566 556 606 552 626 480 L638 400 L756 400 C756 540 782 640 782 776 Z"/>
+    <path d="M584 366 C584 322 588 284 590 226 Q592 204 610 218 L666 264 Q697 257 728 264 L784 218 Q802 204 804 226 C806 284 810 322 810 366 C810 420 759 450 697 450 C635 450 584 420 584 366 Z"/>
+  </g>
+  <path d="M332 487 L636 472" stroke="#e9a20c" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="341" cy="302" r="54" fill="#e9a20c"/>
+</svg>

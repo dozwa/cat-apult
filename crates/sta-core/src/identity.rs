@@ -137,7 +137,7 @@ impl Signed {
     }
 
     fn text(&self) -> Result<String> {
-        to_canonical(&json!({"statapult": 1, "kind": self.kind, "from": self.from, "at": self.at, "body": self.body}))
+        to_canonical(&json!({"setpoint": 1, "kind": self.kind, "from": self.from, "at": self.at, "body": self.body}))
     }
 
     /// Prüft Art und Unterschrift und liest den Inhalt.

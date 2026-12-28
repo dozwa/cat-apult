@@ -103,7 +103,7 @@ pub fn check(
 }
 
 fn text(method: &str, path: &str, body: &[u8], time: i64, nonce: &str) -> String {
-    format!("statapult-anfrage\n{method}\n{path}\n{}\n{time}\n{nonce}", sha256_hex(body))
+    format!("setpoint-anfrage\n{method}\n{path}\n{}\n{time}\n{nonce}", sha256_hex(body))
 }
 
 /// Kennung eines Kurses in einem Pfad.

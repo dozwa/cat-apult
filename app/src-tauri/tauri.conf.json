@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Statapult Dev",
+  "productName": "SetpointCatapult Dev",
   "version": "0.1.0-dev",
-  "identifier": "de.dorianzwanzig.statapult.dev",
+  "identifier": "de.dorianzwanzig.setpointcatapult.dev",
   "build": {
     "devUrl": "http://127.0.0.1:5183",
     "frontendDist": "../dist",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Statapult",
+        "title": "SetpointCatapult",
         "width": 1240,
         "height": 840,
         "minWidth": 900,
