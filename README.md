@@ -19,6 +19,18 @@ Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unter
 | `docs/INTERFACE.md` | Regeln der Oberfläche |
 | `tools/` | Skripte, die Referenzwerte aus Python erzeugen |
 
+## Installieren
+
+Die Pakete stehen unter [Releases](https://github.com/dozwa/cat-apult/releases). Es sind Vorabversionen ohne Signatur von Apple oder Microsoft, deshalb warnt das System beim ersten Start:
+
+| System | Paket | Erster Start |
+| --- | --- | --- |
+| macOS 11 oder neuer, Apple-Chip | `.dmg` | App in „Programme“ ziehen und öffnen. Nach der Warnung: Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“ |
+| Windows, 64 Bit | `.exe` | „Weitere Informationen“ → „Trotzdem ausführen“ |
+| Linux, 64 Bit | `.AppImage` | Datei ausführbar machen (`chmod +x`) und starten |
+
+Allein üben geht sofort und ohne Netz. Für einen Kurs braucht es einen eigenen Server (siehe unten).
+
 ## Entwickeln
 
 Voraussetzungen: Rust (`brew install rustup`, die Fassung steht in `rust-toolchain.toml`), Node 22, unter macOS die Xcode Command Line Tools.

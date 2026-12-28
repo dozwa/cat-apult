@@ -557,7 +557,7 @@ dependencies = [
 
 [[package]]
 name = "cat-apult"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "keyring",
@@ -4051,7 +4051,7 @@ dependencies = [
 
 [[package]]
 name = "sta-core"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -4076,7 +4076,7 @@ dependencies = [
 
 [[package]]
 name = "sta-lab"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -4089,7 +4089,7 @@ dependencies = [
 
 [[package]]
 name = "sta-server"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -4105,7 +4105,7 @@ dependencies = [
 
 [[package]]
 name = "sta-sim"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4114,7 +4114,7 @@ dependencies = [
 
 [[package]]
 name = "sta-stats"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4125,7 +4125,7 @@ dependencies = [
 
 [[package]]
 name = "sta-sync"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "futures-util",
  "reqwest",
