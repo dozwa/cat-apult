@@ -146,7 +146,9 @@ impl Class {
 }
 
 fn rows(from: u32, to: u32) -> Vec<Row> {
-    (from..=to).map(|n| Row { number: n, reading: 0, mm: 7770 + i64::from(n), note: "Wurfnotiz".into() }).collect()
+    (from..=to)
+        .map(|n| Row { number: n, reading: 0, mm: Some(7770 + i64::from(n)), note: "Wurfnotiz".into() })
+        .collect()
 }
 
 fn results() -> BTreeMap<String, i64> {

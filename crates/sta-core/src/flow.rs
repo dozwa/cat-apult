@@ -71,8 +71,9 @@ static FULL: &[Step] = &[
     form(Define, "start_setting", "Anfangseinstellung"),
     data(Define, "test_throws", "Testwürfe", &["target", "test_throws"], true),
     form(Define, "charter", "Projektauftrag"),
-    data(Measure, "type1", "Messverfahren prüfen", &["target", "type1"], false),
-    data(Measure, "gage_rr", "Messsystem prüfen", &["target", "gage_rr"], true),
+    // Angaben: Bezugswert und wer misst.
+    Step { form: true, ..data(Measure, "type1", "Messverfahren prüfen", &["type1"], false) },
+    data(Measure, "gage_rr", "Messsystem prüfen", &["type1", "gage_rr"], true),
     data(Measure, "baseline", "Ausgangslage", &["target", "baseline"], true),
     form(Analyze, "design", "Versuchsplan"),
     data(Analyze, "trials", "Versuche", &[], false),
@@ -86,10 +87,9 @@ static FULL: &[Step] = &[
         &["target", "factors", "design", "trials", "setting", "confirmation"],
         true,
     ),
-    data(Control, "series", "Serie", &[], false),
-    analysis(Control, "control_chart", "Regelkarte", &["series"], true),
-    analysis(Control, "capability", "Fähigkeit", &["target", "series"], true),
-    analysis(Control, "comparison", "Vorher und nachher", &["target", "baseline", "series"], false),
+    analysis(Control, "control_chart", "Regelkarte", &["confirmation"], true),
+    analysis(Control, "capability", "Fähigkeit", &["target", "confirmation"], true),
+    analysis(Control, "comparison", "Vorher und nachher", &["target", "baseline", "confirmation"], false),
     form(Control, "reflection", "Reflexion"),
 ];
 

@@ -9,7 +9,8 @@ export type StageId = "define" | "measure" | "analyze" | "improve" | "control";
 export type Scenario = "normal" | "fading_rubber" | "rubber_change" | "biased_person";
 
 export interface Options { hints: boolean; transfer: boolean; release: boolean; scenarios: boolean }
-export interface Assignment { id: string; title: string; template: "short" | "full"; simulated: boolean; options: Options }
+export type Template = "short" | "full";
+export interface Assignment { id: string; title: string; template: Template; simulated: boolean; options: Options }
 export interface Person { id: string; name: string; role: Role; me: boolean }
 export interface Course { id: string; title: string; leader: string; mine: boolean; can_found: boolean; assignments: Assignment[] }
 export interface ProjectLine {
@@ -32,7 +33,7 @@ export interface StageView {
   stage: StageId; title: string; status: "locked" | "open" | "closed" | "recheck"; steps: StepLine[]; missing: string[]; needs_release: boolean;
 }
 export interface Project {
-  id: string; title: string; assignment: string; assignment_id: string; simulated: boolean; course: string | null; options: Options;
+  id: string; title: string; assignment: string; assignment_id: string; simulated: boolean; template: Template; course: string | null; options: Options;
   viewer: Viewer; people: Person[]; stages: StageView[]; next: string | null; finished: boolean; inbox: Record<string, number>;
   hints: { step: string | null; text: string; at: string }[]; remarks: { at: string; text: string }[];
   scenario: Scenario | null; changed: string | null; waiting: boolean; discarded: number;
@@ -41,39 +42,64 @@ export interface Project {
 export interface Setting { name: string; unit: string; value: number }
 export interface Target { cm: number; tolerance: number }
 export interface Measured { number: number; cm: number }
-export interface Summary { n: number; mean: number; sd: number; min: number; max: number }
+export interface Summary { n: number; mean: number; sd: number; min: number; max: number; range: number; cv: number | null }
+export interface Series { values: Measured[]; misses: number[]; summary: Summary; inside: number; normal: number | null }
 export interface Prediction { value: number; ci_low: number; ci_high: number; pi_low: number; pi_high: number }
 export type Check = "right" | "sign" | "half" | "double" | "off";
-export interface EffectLine { name: string; cm: number; clear: boolean; p: number | null; by_hand: number | null; check: Check | null }
+export interface EffectLine { name: string; cm: number; clear: boolean; p: number | null; kept: boolean; by_hand: number | null; check: Check | null }
 export interface Cell { setting: Setting[]; high: [boolean, boolean]; values: number[]; mean: number }
+export interface Residual { number: number; fitted: number; residual: number }
+export interface GageRr {
+  var_part: number; var_repeatability: number; var_reproducibility: number; var_total: number; percent_grr: number; distinct_categories: number | null;
+}
+export interface ControlChart {
+  center: number; moving_ranges: number[]; mean_range: number; upper: number; lower: number; range_upper: number;
+  outside: number[]; ranges_outside: number[]; runs: number[]; stable: boolean;
+}
+export interface Capability { mean: number; sd: number; lower: number; upper: number; cp: number; cpk: number; inside: number; n: number }
+export interface Side { setting: Setting[]; series: Series; capability: Capability | null }
 export type Evaluation =
-  | { kind: "baseline"; values: Measured[]; summary: Summary; target: Target; inside: number }
-  | { kind: "model"; effects: EffectLine[]; cells: Cell[]; sigma: number | null; r2: number }
+  | { kind: "series"; series: Series; target: Target }
+  | { kind: "type1"; reference: number; persons: { name: string; mean: number; bias: number; repeatability: number }[] }
+  | { kind: "gage"; persons: string[]; rows: (number | null)[][]; grr: GageRr }
+  | {
+      kind: "model"; effects: EffectLine[]; cells: Cell[]; sigma: number | null; r2: number; r2_predicted: number | null;
+      p_lack_of_fit: number | null; p_curvature: number | null; residuals: Residual[]; notes: string[];
+    }
   | { kind: "forecast"; setting: Setting[]; prediction: Prediction; target: Target; inside: boolean }
-  | { kind: "confirmation"; values: Measured[]; summary: Summary; prediction: Prediction; mean_range: [number, number]; target: Target; inside: number };
-export type Choice = "confirmed" | "refuted" | "undecided";
+  | { kind: "confirmation"; series: Series; prediction: Prediction; mean_range: [number, number]; target: Target }
+  | { kind: "chart"; numbers: number[]; values: number[]; chart: ControlChart }
+  | { kind: "capability"; series: Series; capability: Capability; target: Target }
+  | { kind: "comparison"; before: Side; after: Side; target: Target };
 export interface Judgement {
-  id: string; revealed: boolean; asked: boolean; own: [string, string] | null; waiting: Person[]; count: number; of: number;
-  opinions: { name: string; me: boolean; choice: string | null; reason: string; skipped: string | null }[];
-  verdict: { choice: Choice; text: string; truth: [string, number, number][]; scenario: string } | null;
+  id: string; question: { text: string; choices: { id: string; label: string }[] };
+  revealed: boolean; asked: boolean; own: [string, string] | null; waiting: Person[]; count: number; of: number;
+  opinions: { name: string; me: boolean; label: string | null; choice: string | null; reason: string; skipped: string | null }[];
+  verdict: { choice: string; label: string; text: string; truth: { effects: [string, number, number][]; scenario: string } | null } | null;
 }
-export interface Draft { number: number; mm: number }
+/** Ohne `mm`: Fehlwurf. */
+export interface Draft { number: number; reading: number; mm: number | null }
 export interface Capture {
-  total: number; entered: number[]; waiting: number[]; draft: Draft[]; open: number[]; others: number[];
-  next: number | null; setting: Setting[];
+  simulated: boolean; grid: boolean; persons: string[]; total: number; entered: number; waiting: number[]; draft: Draft[];
+  open: [number, number][]; others: number[]; next: number | null; setting: Setting[]; changed: boolean[];
 }
-export interface Factor { key: string; name: string; unit: string; low: number; high: number; step: number }
+/** `step` ist die Teilung, gezählt ab der tiefen Stufe. */
+export interface Factor { key: string; name: string; unit: string; low: number; high: number; step: number; sim: string | null }
+export type Form = Record<string, unknown>;
+export interface StepRow { number: number; reading: number; person: string | null; cm: number | null; from: string; setting: Setting[] }
 export interface Step {
-  id: string; title: string; stage: StageId; done: boolean; blocked: string | null; target: Target; factors: Factor[];
+  id: string; title: string; stage: StageId; done: boolean; blocked: string | null; target: Target | null; factors: Factor[];
+  notices: string[]; suggestions: { values: number[]; cm: number }[];
   capture: Capture | null;
-  inbox: { id: string; from: string; at: string; values: [number, number][]; problem: string | null }[];
+  inbox: { id: string; from: string; at: string; values: [number, number, number | null][]; problem: string | null }[];
   returned: { id: string; numbers: number[]; note: string; at: string }[];
-  rows: { number: number; cm: number; from: string; setting: Setting[] }[];
-  has_form: boolean; form: Record<string, number> | null; by_combination: Cell[];
+  rows: StepRow[];
+  has_form: boolean; form: Form | null; by_combination: Cell[];
   analysis: { status: "none" | "current" | "outdated"; at: string | null; why_not: string | null; result: Evaluation | null; differs: boolean } | null;
   judgement: Judgement | null;
 }
-export interface Solved { exact: number | null; value: number | null; low: number; high: number }
+export interface Solved { exact: number | null; choices: [number, number][]; low: number; high: number }
+export interface Preview { runs: number; combinations: number; center: number; minutes: number; can_center: boolean; aliases: string[] }
 
 export const call = <T,>(cmd: string, args: Record<string, unknown> = {}) => invoke<T>(cmd, args);
 
@@ -121,7 +147,14 @@ const PLAIN = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
 export const num = (value: number) => DECIMAL.format(value).replace("-", "−");
 export const plain = (value: number) => PLAIN.format(value).replace("-", "−");
 export const signed = (value: number) => (value > 0 ? "+" : "") + num(value);
-export const settingText = (s: Setting) => `${plain(s.value)} ${s.unit}`;
+export const settingText = (s: { unit: string; value: number }) => `${plain(s.value)} ${s.unit}`.trim();
+/** Angaben liegen in Tausendsteln im Protokoll: Es kennt nur ganze Zahlen. */
+export const toForm = (value: number) => Math.round(value * 1000);
+export const fromForm = (form: Form | null | undefined, key: string): number | null => {
+  const value = form?.[key];
+  return typeof value === "number" ? value / 1000 : null;
+};
+export const pText = (p: number) => (p < 0.001 ? "p < 0,001" : `p = ${p.toFixed(3).replace(".", ",")}`);
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** Nummern lesbar: 1, 2 und 5 */
 export const listing = (items: (string | number)[]) =>
@@ -143,11 +176,6 @@ export function when(at: string | null): string {
 
 export const ROLE: Record<Viewer, string> = {
   course_lead: "Kursleitung", lead: "Projektleitung", documentation: "Dokumentation", member: "Mitglied", gone: "Ausgeschieden",
-};
-export const CHOICE: Record<Choice, string> = {
-  confirmed: "Ja, die Prognose ist bestätigt",
-  refuted: "Nein, die Prognose passt nicht",
-  undecided: "Das lässt sich so nicht entscheiden",
 };
 export const SCENARIO: Record<Scenario, string> = {
   normal: "Normalfall",

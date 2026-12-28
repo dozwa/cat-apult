@@ -5,7 +5,8 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sta_core::{
-    backup, restore, Assignment, Code, Identity, Joined, Options, PersonId, Role, Scenario, Skip, Stage, Template,
+    backup, restore, Assignment, Code, Correction, Identity, Joined, Options, PersonId, Role, Scenario, Skip, Stage,
+    Template,
 };
 use sta_lab::{CourseLine, ProjectLine, ProjectView, Solved, StepView};
 use tauri::{Runtime, State, WebviewWindow};
@@ -68,12 +69,14 @@ pub struct Created {
 #[derive(Deserialize)]
 pub struct NewAssignment {
     title: String,
+    template: Template,
+    simulated: bool,
     options: Options,
 }
 
 impl NewAssignment {
     fn build(&self) -> Answer<Assignment> {
-        Assignment::new(&self.title, Template::Short, true, self.options).map_err(text)
+        Assignment::new(&self.title, self.template, self.simulated, self.options).map_err(text)
     }
 }
 
@@ -257,8 +260,8 @@ pub async fn join(app: Shared<'_>, code: String, server: Option<String>) -> Answ
 // ---------------------------------------------------------------- Projekt
 
 #[tauri::command(async)]
-pub fn project_solo(app: Shared, title: String) -> Answer<Uuid> {
-    change(&app, |d| d.create_local_project(&sta_lab::solo()?, &title))
+pub fn project_solo(app: Shared, title: String, template: Template, simulated: bool) -> Answer<Uuid> {
+    change(&app, |d| d.create_local_project(&sta_lab::solo(template, simulated)?, &title))
 }
 
 #[tauri::command(async)]
@@ -304,8 +307,33 @@ pub fn member_remove(app: Shared, project: Uuid, person: PersonId) -> Answer<()>
 // ---------------------------------------------------------------- Arbeitsschritte
 
 #[tauri::command(async)]
-pub fn throw(app: Shared, project: Uuid, step: String, all: bool) -> Answer<sta_lab::Draft> {
+pub fn throw(app: Shared, project: Uuid, step: String, all: bool) -> Answer<Vec<sta_lab::Draft>> {
     change(&app, |d| sta_lab::throw_next(d, &project, &step, all))
+}
+
+/// Trägt einen Messwert in den Entwurf ein. Ohne `mm`: Fehlwurf.
+#[tauri::command(async)]
+pub fn enter(app: Shared, project: Uuid, step: String, value: sta_lab::Draft) -> Answer<()> {
+    change(&app, |d| sta_lab::enter(d, &project, &step, value))
+}
+
+#[tauri::command(async)]
+pub fn withdraw(app: Shared, project: Uuid, step: String, number: u32, reading: u32) -> Answer<()> {
+    change(&app, |d| sta_lab::withdraw(d, &project, &step, number, reading))
+}
+
+/// Probewurf mit dem simulierten Katapult, außerhalb des Protokolls. In cm.
+#[tauri::command(async)]
+pub fn try_out(app: Shared, project: Uuid, values: Value, series: String, number: u32) -> Answer<f64> {
+    let state = app.device()?.state(&project).map_err(text)?;
+    sta_lab::try_out(&state, &values, &series, number).map_err(text)
+}
+
+/// Was ein Versuchsplan bedeutet, bevor er festliegt.
+#[tauri::command(async)]
+pub fn preview(app: Shared, project: Uuid, form: Value) -> Answer<sta_lab::Preview> {
+    let state = app.device()?.state(&project).map_err(text)?;
+    sta_lab::preview(&state, &form).map_err(text)
 }
 
 #[tauri::command(async)]
@@ -329,10 +357,11 @@ pub fn row_correct(
     project: Uuid,
     step: String,
     number: u32,
-    mm: Option<i64>,
+    reading: u32,
+    to: Correction,
     reason: String,
 ) -> Answer<()> {
-    change(&app, |d| d.correct_row(&project, &step, (number, 0), mm, &reason))
+    change(&app, |d| d.correct_row(&project, &step, (number, reading), to, &reason))
 }
 
 #[tauri::command(async)]
@@ -341,9 +370,9 @@ pub fn form_save(app: Shared, project: Uuid, step: String, values: Value) -> Ans
 }
 
 #[tauri::command(async)]
-pub fn solve(app: Shared, project: Uuid, fixed: usize, value: f64) -> Answer<Solved> {
+pub fn solve(app: Shared, project: Uuid, values: Vec<f64>, free: usize) -> Answer<Solved> {
     let state = app.device()?.state(&project).map_err(text)?;
-    sta_lab::solve(&state, fixed, value).map_err(text)
+    sta_lab::solve(&state, &values, free).map_err(text)
 }
 
 #[tauri::command(async)]

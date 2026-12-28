@@ -11,6 +11,7 @@ Rechenkern von Statapult. Portiert aus `helper.py` des früheren DMAIC-Notebooks
 | Vorhersagebereich | weitet ihn um die Messstreuung, obwohl sie schon in den Versuchswerten steckt | ohne Zuschlag |
 | Optimum | Optimierer über alle Faktoren | Gruppe legt Faktoren fest, `Model::solve` löst nach dem letzten auf, nur im getesteten Bereich |
 | Teilplan | vermengte Effekte werden still auf mehrere Terme verteilt | nicht trennbare Effekte fehlen im Modell und stehen in `inseparable` |
+| Mittelpunkte bei Faktoren mit nur zwei Stufen | immer auf der tiefen Stufe | reihum auf allen Stufen |
 | Blöcke | nur im Plan | auch als Term im Modell |
 | Ausdünnen bis zum Mittelwert | der letzte unbedeutende Term bleibt stehen, obwohl das Protokoll ihn als entfernt meldet | nur der Mittelwert bleibt |
 | Regelkarte | nur Eingriffsgrenzen | zusätzlich acht Werte in Folge auf einer Seite der Mitte |

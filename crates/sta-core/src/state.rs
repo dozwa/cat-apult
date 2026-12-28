@@ -13,7 +13,7 @@ use crate::course::{name, Assignment, CourseDoc};
 use crate::error::{conflict, forbidden, integrity, invalid, not_found, Error, Result};
 use crate::flow::{Stage, Step};
 use crate::identity::{sha256_hex, PersonId, Signed};
-use crate::log::{Body, Chain, CourseRef, Entry, Role, Skip};
+use crate::log::{Body, Chain, Correction, CourseRef, Entry, Role, Skip};
 use crate::message::{Commit, Disclosure, Join, Packet};
 
 pub const MAX_PEOPLE: usize = 6;
@@ -54,7 +54,8 @@ pub enum StageStatus {
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Measured {
-    pub mm: i64,
+    /// Ohne Wert: Fehlwurf.
+    pub mm: Option<i64>,
     pub note: String,
     pub from: PersonId,
 }
@@ -440,22 +441,24 @@ impl State {
                 self.undecided(&packet)?;
                 self.packets.insert(packet, PacketFate::Returned { note });
             }
-            Body::RowCorrected { step, number, reading, mm, reason: why } => {
+            Body::RowCorrected { step, number, reading, to, reason: why } => {
                 let title = self.writable(&step)?.title;
                 reason(&why, "Die Korrektur")?;
                 let rows = self.rows.entry(step).or_default();
                 let old =
                     rows.get_mut(&(number, reading)).ok_or_else(|| not_found("Diesen Messwert gibt es nicht."))?;
-                let before = old.mm;
-                let text = match mm {
-                    Some(mm) => {
-                        check_mm(mm)?;
-                        old.mm = mm;
-                        format!("{title}, Nr. {number}: {before} mm auf {mm} mm geändert: {why}")
-                    }
-                    None => {
+                let say = |mm: Option<i64>| mm.map_or("Fehlwurf".to_string(), |mm| format!("{mm} mm"));
+                let before = say(old.mm);
+                let text = match to {
+                    Correction::Strike => {
                         rows.remove(&(number, reading));
-                        format!("{title}, Nr. {number}: {before} mm gestrichen: {why}")
+                        format!("{title}, Nr. {number}: {before} gestrichen: {why}")
+                    }
+                    _ => {
+                        let mm = if let Correction::Value(mm) = to { Some(mm) } else { None };
+                        mm.map_or(Ok(()), check_mm)?;
+                        old.mm = mm;
+                        format!("{title}, Nr. {number}: {before} auf {} geändert: {why}", say(mm))
                     }
                 };
                 self.remark(entry, text);
@@ -630,7 +633,7 @@ impl State {
         let mut keys = BTreeSet::new();
         let mut taken = Vec::new();
         for row in &packet.rows {
-            check_mm(row.mm)?;
+            row.mm.map_or(Ok(()), check_mm)?;
             if row.number == 0 || row.note.chars().count() > 500 {
                 return Err(invalid("Wurfnummern beginnen bei 1, Notizen haben höchstens 500 Zeichen."));
             }

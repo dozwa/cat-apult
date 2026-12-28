@@ -1,17 +1,20 @@
-//! Die Arbeitsschritte: was zu werfen ist, was dabei herauskommt und was jede Rolle davon sieht.
+//! Die Arbeitsschritte: was einzustellen und zu werfen ist, was dabei herauskommt und was jede Rolle davon sieht.
 //!
 //! `sta-core` sagt, wer was darf; hier steht, was fachlich zu tun ist. Alles wird aus dem Projektstand gerechnet und
-//! fällt deshalb auf jedem Gerät gleich aus. Bisher gibt es die Kurzübung ([`exercise`]).
+//! fällt deshalb auf jedem Gerät gleich aus.
 
 mod evaluate;
-mod exercise;
+mod judge;
+mod setup;
 mod view;
 mod work;
 
 pub use evaluate::{
-    evaluate, results, solve, Cell, Check, Choice, EffectLine, Evaluation, Measured, Solved, Verdict, ENGINE,
+    evaluate, results, solve, suggestions, Cell, Check, EffectLine, Evaluation, Measured, PersonLine, Residual, Series,
+    Side, Solved, Suggestion, Truth, ENGINE,
 };
-pub use exercise::{planned, throws, Setting, Target, TARGET};
+pub use judge::{question, Choice, Question, Verdict};
+pub use setup::{factors, slots, target, throws, try_out, FactorSpec, Setting, Target};
 pub use view::*;
 pub use work::*;
 

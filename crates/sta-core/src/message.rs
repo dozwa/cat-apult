@@ -40,8 +40,9 @@ pub struct Row {
     pub number: u32,
     #[serde(default)]
     pub reading: u32,
-    /// Weite in Millimetern.
-    pub mm: i64,
+    /// Weite in Millimetern. Ohne Wert: Fehlwurf, der Ball kam nicht regulär auf. Er zählt als geworfen, geht aber
+    /// in keine Rechnung ein; eine Null würde jedes Modell verfälschen.
+    pub mm: Option<i64>,
     #[serde(default)]
     pub note: String,
 }

@@ -129,7 +129,7 @@ impl Class {
 }
 
 fn rows(from: u32, to: u32) -> Vec<Row> {
-    (from..=to).map(|n| Row { number: n, reading: 0, mm: 3000 + i64::from(n), note: String::new() }).collect()
+    (from..=to).map(|n| Row { number: n, reading: 0, mm: Some(3000 + i64::from(n)), note: String::new() }).collect()
 }
 
 fn results() -> BTreeMap<String, i64> {
@@ -191,11 +191,11 @@ fn a_group_works_through_the_exercise() {
     assert!(c.lead.close_stage(&p, Stage::Measure).unwrap_err().to_string().contains("Auswertung fehlt"));
     c.lead.run_analysis(&p, "baseline", "0.1.0", results()).unwrap();
     // Eine Korrektur macht die Auswertung ungültig
-    c.lead.correct_row(&p, "baseline", (3, 0), Some(2990), "Zahlendreher").unwrap();
+    c.lead.correct_row(&p, "baseline", (3, 0), Correction::Value(2990), "Zahlendreher").unwrap();
     assert!(c.lead.close_stage(&p, Stage::Measure).is_err());
     c.lead.run_analysis(&p, "baseline", "0.1.0", results()).unwrap();
     c.lead.close_stage(&p, Stage::Measure).unwrap();
-    assert!(c.lead.correct_row(&p, "baseline", (3, 0), Some(1), "zu spät").is_err());
+    assert!(c.lead.correct_row(&p, "baseline", (3, 0), Correction::Value(1), "zu spät").is_err());
     c.sync();
     let state = c.assert_equal();
     assert_eq!(state.status(Stage::Measure), StageStatus::Closed);
@@ -243,7 +243,7 @@ fn dump(d: &Device) -> String {
 fn values_are_private_until_the_lead_accepts_them() {
     let mut c = Class::new(ALL);
     let p = c.project;
-    let row = Row { number: 1, reading: 0, mm: 4321, note: "NOTIZTEXT".into() };
+    let row = Row { number: 1, reading: 0, mm: Some(4321), note: "NOTIZTEXT".into() };
     let id = c.doc1.submit_packet(&p, "baseline", vec![row]).unwrap();
     c.office.collect(&c.doc1);
     let on_the_way = serde_json::to_string(&c.office.mail.values().collect::<Vec<_>>()).unwrap();
@@ -253,7 +253,7 @@ fn values_are_private_until_the_lead_accepts_them() {
     assert!(!dump(&c.member).contains("NOTIZTEXT") && !dump(&c.doc2).contains("NOTIZTEXT"));
     c.lead.accept_packet(&p, &id).unwrap();
     c.sync();
-    assert_eq!(c.member.state(&p).unwrap().rows["baseline"][&(1, 0)].mm, 4321);
+    assert_eq!(c.member.state(&p).unwrap().rows["baseline"][&(1, 0)].mm, Some(4321));
     assert!(!dump(&c.stranger).contains("NOTIZTEXT"));
 }
 
@@ -392,7 +392,7 @@ fn each_role_can_do_only_its_part() {
     assert!(c.lead.save_form(&p, "setting", json!({"a": 0.5})).is_err());
     assert!(c
         .doc1
-        .submit_packet(&p, "baseline", vec![Row { number: 1, reading: 0, mm: 0, note: String::new() }])
+        .submit_packet(&p, "baseline", vec![Row { number: 1, reading: 0, mm: Some(0), note: String::new() }])
         .is_err());
     let twice = [rows(1, 1), rows(1, 1)].concat();
     assert!(c.doc1.submit_packet(&p, "baseline", twice).is_err());

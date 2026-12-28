@@ -22,7 +22,7 @@ pub use device::{Device, Joined, OwnPacket, Pending, INVITE_HOURS};
 pub use error::{Error, Result};
 pub use flow::{Stage, Step, Template};
 pub use identity::{random, sha256_hex, Identity, PersonId};
-pub use log::{Body, Chain, Entry, Role, Skip};
+pub use log::{Body, Chain, Correction, Entry, Role, Skip};
 pub use message::{Packet, Row};
 pub use seal::Envelope;
 pub use sta_sim::Scenario;

@@ -107,8 +107,27 @@ pub fn generate(spec: &DesignSpec) -> Result<Design> {
     if spec.center_points > 0 && !spec.has_center.contains(&true) {
         return invalid("Kein Faktor lässt sich auf die Mitte stellen.");
     }
+    // Faktoren ohne Mitte stehen reihum auf allen Kombinationen ihrer Stufen. Lägen sie immer tief, wüsste niemand, ob
+    // die Krümmung auch auf der hohen Stufe gilt.
     for i in 0..spec.center_points {
-        let coded = spec.has_center.iter().map(|ok| if *ok { 0.0 } else { -1.0 }).collect();
+        // Im zweiten Block beginnt die Reihe versetzt, damit sich die Stufen auf beide Blöcke verteilen.
+        let mut combination = if spec.blocks { i / 2 + i % 2 } else { i };
+        let coded = spec
+            .has_center
+            .iter()
+            .map(|ok| {
+                if *ok {
+                    return 0.0;
+                }
+                let high = combination & 1 == 1;
+                combination >>= 1;
+                if high {
+                    1.0
+                } else {
+                    -1.0
+                }
+            })
+            .collect();
         let block = if spec.blocks { 1 + (i % 2) as u8 } else { 1 };
         runs.push(Run { number: 0, coded, block, center: true });
     }
@@ -221,12 +240,19 @@ mod tests {
     }
 
     #[test]
-    fn a_factor_without_a_middle_stays_low_in_center_runs() {
-        let design =
-            generate(&DesignSpec { has_center: vec![true, false, true], center_points: 3, ..spec(3, Fraction::Full) })
-                .unwrap();
-        let center: Vec<&Run> = design.runs.iter().filter(|r| r.center).collect();
-        assert_eq!(center.len(), 3);
-        assert!(center.iter().all(|r| r.coded == [0.0, -1.0, 0.0]));
+    fn center_runs_visit_every_level_of_a_factor_without_a_middle() {
+        for blocks in [false, true] {
+            let wanted = DesignSpec {
+                has_center: vec![true, false, false],
+                center_points: 8,
+                blocks,
+                ..spec(3, Fraction::Full)
+            };
+            let design = generate(&wanted).unwrap();
+            let center: Vec<&Run> = design.runs.iter().filter(|r| r.center).collect();
+            for (b, c) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+                assert_eq!(center.iter().filter(|r| r.coded == [0.0, b, c]).count(), 2, "{b} {c}");
+            }
+        }
     }
 }

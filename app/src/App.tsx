@@ -1,13 +1,13 @@
 // Das Fenster: Seitenleiste, Seite, Nachschlagen.
 
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { call, Project, Pulse, ROLE, Start, usePulse, useView } from "./api";
 import { CoursePage } from "./Course";
 import { Group } from "./Group";
 import { Help } from "./Help";
 import { Home } from "./Home";
-import { Lookup, LOOKUP } from "./Lookup";
+import { explained as explains, Lookup } from "./Lookup";
 import { Log } from "./Log";
 import { Settings } from "./Settings";
 import { read, write } from "./appearance";
@@ -67,7 +67,7 @@ export function App() {
 
   const steps = open?.stages.flatMap((s) => s.steps) ?? [];
   const part = route.page === "project" ? route.part : "";
-  const explained = route.page === "project" && open && part in LOOKUP;
+  const explained = route.page === "project" && open && explains(part, open.template) !== null;
   return (
     <ShellContext.Provider value={shell}>
       <div className="shell">
@@ -103,7 +103,7 @@ export function App() {
             open={lookup}
             onToggle={toggleLookup}
           >
-            <Lookup step={part} />
+            <Lookup step={part} template={open.template} />
           </Companion>
         )}
       </div>
@@ -166,6 +166,10 @@ function ProjectNav({ project, part }: { project: Project; part: string }) {
     ? { label: "Zum Kurs", route: { page: "course", id: project.course } as Route }
     : { label: "Übersicht", route: { page: "home" } as Route };
   let number = 0;
+  // Abgeschlossene Stufen klappen zusammen, damit auch im Versuch mit 20 Schritten der jetzige zu sehen ist.
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [part]);
   return (
     <>
       <button className="nav-item nav-back" onClick={() => go(back.route)}><Icon name="back" />{back.label}</button>
@@ -173,16 +177,27 @@ function ProjectNav({ project, part }: { project: Project; part: string }) {
         <strong>{project.title}</strong>
         <small>{project.assignment}</small>
       </div>
-      {project.stages.map((stage) => (
+      <div ref={list}>
+      {project.stages.map((stage) => {
+        const folds = stage.status === "closed" && !project.finished && !stage.steps.some((s) => s.id === part);
+        const open = !folds || unfolded.includes(stage.stage);
+        return (
         <div key={stage.stage}>
-          <div className="nav-section">
-            <span>{stage.title}</span>
-            {stage.status === "closed" && <span>abgeschlossen</span>}
-            {stage.status === "recheck" && <span>neu prüfen</span>}
-            {stage.status === "locked" && <Icon name="lock" size={12} />}
-          </div>
+          {folds ? (
+            <button className="nav-section nav-fold" aria-expanded={open} onClick={() => setUnfolded(open ? unfolded.filter((s) => s !== stage.stage) : [...unfolded, stage.stage])}>
+              <span>{stage.title}</span><span className="fold-state">{TICK}<Icon name="right" size={12} /></span>
+            </button>
+          ) : (
+            <div className="nav-section">
+              <span>{stage.title}</span>
+              {stage.status === "closed" && <span>abgeschlossen</span>}
+              {stage.status === "recheck" && <span>neu prüfen</span>}
+              {stage.status === "locked" && <Icon name="lock" size={12} />}
+            </div>
+          )}
           {stage.steps.map((step) => {
             number += 1;
+            if (!open) return null;
             const waiting = project.inbox[step.id] ?? 0;
             const state = step.done ? "done" : step.id === project.next ? "next" : step.blocked ? "blocked" : "";
             return (
@@ -195,7 +210,9 @@ function ProjectNav({ project, part }: { project: Project; part: string }) {
             );
           })}
         </div>
-      ))}
+        );
+      })}
+      </div>
       <div className="nav-section">Projekt</div>
       {project.course && <Item active={part === "group"} icon="people" onClick={() => to("group")}>Gruppe</Item>}
       <Item active={part === "log"} icon="inbox" onClick={() => to("log")}>Verlauf</Item>

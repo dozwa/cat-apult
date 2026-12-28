@@ -11,8 +11,9 @@ use sta_core::{
 };
 use uuid::Uuid;
 
-use crate::evaluate::{cells, evaluate, results, verdict, Cell, Evaluation, Verdict, ENGINE};
-use crate::exercise::{planned, throws, Setting, Target, KEYS, LEVELS, TARGET};
+use crate::evaluate::{cm, combinations, evaluate, results, suggestions, Cell, Evaluation, Suggestion, ENGINE};
+use crate::judge::{question, verdict, Question, Verdict};
+use crate::setup::{factors, is_grid, measuring, slots, target, throws, FactorSpec, Setting, Target};
 use crate::work::{blocked, capture, done, missing, step_of, Capture};
 
 /// In welcher Rolle dieses Gerät auf ein Projekt schaut.
@@ -76,6 +77,7 @@ pub struct ProjectView {
     pub assignment: String,
     pub assignment_id: Uuid,
     pub simulated: bool,
+    pub template: Template,
     pub course: Option<Uuid>,
     pub options: Options,
     pub viewer: Viewer,
@@ -99,7 +101,11 @@ pub struct ProjectView {
 #[derive(Clone, Debug, Serialize)]
 pub struct RowView {
     pub number: u32,
-    pub cm: f64,
+    pub reading: u32,
+    /// Wer den Wert abgelesen hat, wenn mehrere dieselben Punkte messen.
+    pub person: Option<String>,
+    /// Ohne Wert: Fehlwurf.
+    pub cm: Option<f64>,
     pub from: String,
     pub setting: Vec<Setting>,
 }
@@ -109,7 +115,8 @@ pub struct PacketView {
     pub id: Uuid,
     pub from: String,
     pub at: String,
-    pub values: Vec<(u32, f64)>,
+    /// Wurf, Messung, Weite.
+    pub values: Vec<(u32, u32, Option<f64>)>,
     pub problem: Option<String>,
 }
 
@@ -145,6 +152,7 @@ pub struct AnalysisView {
 pub struct OpinionView {
     pub name: String,
     pub me: bool,
+    pub label: Option<&'static str>,
     pub choice: Option<String>,
     pub reason: String,
     /// Warum die Person übersprungen wurde.
@@ -154,6 +162,7 @@ pub struct OpinionView {
 #[derive(Clone, Debug, Serialize)]
 pub struct JudgementView {
     pub id: String,
+    pub question: Question,
     pub revealed: bool,
     /// Muss diese Person noch urteilen?
     pub asked: bool,
@@ -166,24 +175,19 @@ pub struct JudgementView {
 }
 
 #[derive(Clone, Debug, Serialize)]
-pub struct FactorView {
-    pub key: &'static str,
-    pub name: &'static str,
-    pub unit: &'static str,
-    pub low: f64,
-    pub high: f64,
-    pub step: f64,
-}
-
-#[derive(Clone, Debug, Serialize)]
 pub struct StepView {
     pub id: &'static str,
     pub title: &'static str,
     pub stage: Stage,
     pub done: bool,
     pub blocked: Option<String>,
-    pub target: Target,
-    pub factors: Vec<FactorView>,
+    /// Fehlt, solange die Gruppe es noch nicht festgelegt hat.
+    pub target: Option<Target>,
+    pub factors: Vec<FactorSpec>,
+    /// Was an den Angaben auffällt, ohne sie zu verbieten.
+    pub notices: Vec<String>,
+    /// Einstellungen, mit denen das Modell das Ziel trifft.
+    pub suggestions: Vec<Suggestion>,
     pub capture: Option<Capture>,
     pub inbox: Vec<PacketView>,
     pub returned: Vec<ReturnedView>,
@@ -258,6 +262,7 @@ pub fn project(device: &Device, id: &Uuid) -> Result<ProjectView> {
         assignment: state.assignment.title.clone(),
         assignment_id: state.assignment.id,
         simulated: state.assignment.simulated,
+        template,
         course: state.course.as_ref().map(|c| c.id),
         options: state.assignment.options,
         viewer,
@@ -316,6 +321,8 @@ fn judgement(device: &Device, state: &State, step: &Step) -> Result<Option<Judge
     let Some(j) = state.judgement(step.id).filter(|_| state.analysis_is_current(step.id)) else { return Ok(None) };
     let me = device.identity().id();
     let own = device.own_judgement(&state.project, &j.id)?;
+    let question = question(step.id).ok_or(Error::Newer)?;
+    let label = |id: &str| question.choices.iter().find(|c| c.id == id).map(|c| c.label);
     let skipped = |id: &PersonId| j.skipped.iter().find(|s: &&Skip| &s.person == id).map(|s| s.reason.clone());
     let opinions = match j.revealed {
         false => Vec::new(),
@@ -330,6 +337,7 @@ fn judgement(device: &Device, state: &State, step: &Step) -> Result<Option<Judge
                 OpinionView {
                     name: person_name(state, id),
                     me: id == me,
+                    label: said.and_then(|o| label(&o.choice)),
                     choice: said.map(|o| o.choice.clone()),
                     reason: said.map(|o| o.reason.clone()).unwrap_or_default(),
                     skipped: skipped(id),
@@ -340,6 +348,7 @@ fn judgement(device: &Device, state: &State, step: &Step) -> Result<Option<Judge
     let waiting: Vec<_> = state.outstanding(j).iter().filter_map(|p| person_view(device, state, p)).collect();
     Ok(Some(JudgementView {
         id: j.id.clone(),
+        question,
         revealed: j.revealed,
         asked: !j.revealed && own.is_none() && state.person(me).is_some() && j.participants.contains(me),
         own,
@@ -347,60 +356,96 @@ fn judgement(device: &Device, state: &State, step: &Step) -> Result<Option<Judge
         of: j.commits.len() + waiting.len(),
         waiting,
         opinions,
-        verdict: j.revealed.then(|| verdict(state)).transpose()?,
+        verdict: j.revealed.then(|| verdict(state, step.id)).transpose()?,
     }))
+}
+
+/// Hinweise zu den Angaben: erlaubt, aber vermutlich nicht gewollt.
+fn notices(state: &State, step: &str) -> Vec<String> {
+    let mut notices = Vec::new();
+    let form = state.forms.get("geometry");
+    let reach = form.map(|f| {
+        let list = |key: &str| -> Vec<f64> {
+            let values = f.get(key).and_then(Value::as_array).into_iter().flatten();
+            values.filter_map(Value::as_i64).map(|v| v as f64 / 1000.0).collect()
+        };
+        let all = [list("short_cm"), list("long_cm")].concat();
+        let low = all.iter().copied().fold(f64::INFINITY, f64::min);
+        (low, all.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+    });
+    if let ("target", Some((low, high))) = (step, reach.filter(|(l, h)| l < h)) {
+        notices.push(format!("Euer Katapult wirft zwischen {} und {}.", cm(low), cm(high)));
+        if target(state).is_ok_and(|t| t.low() < low || t.high() > high) {
+            notices.push("Der Zielbereich ragt darüber hinaus. Wählt ein Ziel, das ihr erreicht.".into());
+        }
+    }
+    if step == "factors" {
+        for f in factors(state).unwrap_or_default().iter().filter(|f| !f.has_center()) {
+            notices.push(format!(
+                "{}: Genau in der Mitte gibt es keine Stufe, Krümmung lässt sich dafür nicht prüfen.",
+                f.name
+            ));
+        }
+    }
+    notices
 }
 
 /// `all`: auch Würfe anbieten, die einer anderen Person zugeteilt sind.
 pub fn step(device: &Device, id: &Uuid, step: &str, all: bool) -> Result<StepView> {
     let state = device.state(id)?;
-    crate::exercise::supported(&state)?;
     let found = step_of(&state, step)?;
     let viewer = viewer(device, &state);
-    let cm = |mm: i64| mm as f64 / 10.0;
+    let cm = |mm: Option<i64>| mm.map(|mm| mm as f64 / 10.0);
     let rows = state.rows.get(found.id).into_iter().flatten();
     let inbox = device.pending(id)?.into_iter().filter(|p| p.packet.step == found.id);
     let own = device.own_packets(id)?.into_iter().filter(|p| p.packet.step == found.id);
-    let entered = |n: u32| state.rows.get(found.id).is_some_and(|r| r.contains_key(&(n, 0)));
+    let entered = |key: (u32, u32)| state.rows.get(found.id).is_some_and(|r| r.contains_key(&key));
+    let slots = slots(&state, found.id);
+    let persons = if is_grid(found.id) { measuring(&state).map(|(_, p)| p).unwrap_or_default() } else { Vec::new() };
+    let full = state.assignment.template == Template::Full;
     Ok(StepView {
         id: found.id,
         title: found.title,
         stage: found.stage,
         done: done(&state, found),
         blocked: blocked(&state, found),
-        target: TARGET,
-        factors: LEVELS
-            .iter()
-            .zip(KEYS)
-            .map(|((factor, low, high), key)| {
-                let info = factor.info();
-                FactorView { key, name: info.name, unit: info.unit, low: *low, high: *high, step: info.step }
-            })
-            .collect(),
+        target: target(&state).ok(),
+        factors: factors(&state).unwrap_or_default(),
+        notices: notices(&state, found.id),
+        // Solange das Modell noch nicht berechnet ist, gibt es auch keine Vorschläge.
+        suggestions: match found.id {
+            "setting" if full && state.analysis_is_current("model") => suggestions(&state, 6).unwrap_or_default(),
+            _ => Vec::new(),
+        },
         capture: found.data.then(|| capture(device, &state, found.id, all)).transpose()?,
         inbox: inbox
             .map(|p| PacketView {
                 id: p.packet.id,
                 from: person_name(&state, &p.from),
                 at: p.at,
-                values: p.packet.rows.iter().map(|r| (r.number, cm(r.mm))).collect(),
+                values: p.packet.rows.iter().map(|r| (r.number, r.reading, cm(r.mm))).collect(),
                 problem: p.problem,
             })
             .collect(),
         // Ein zurückgegebenes Paket ist erledigt, sobald seine Würfe auf anderem Weg im Projekt stehen.
         returned: own
             .filter_map(|p| match p.fate {
-                Some(PacketFate::Returned { note }) if p.packet.rows.iter().any(|r| !entered(r.number)) => {
-                    let numbers = p.packet.rows.iter().map(|r| r.number).collect();
+                Some(PacketFate::Returned { note })
+                    if p.packet.rows.iter().any(|r| !entered((r.number, r.reading))) =>
+                {
+                    let mut numbers: Vec<u32> = p.packet.rows.iter().map(|r| r.number).collect();
+                    numbers.dedup();
                     Some(ReturnedView { id: p.packet.id, numbers, note, at: p.at })
                 }
                 _ => None,
             })
             .collect(),
         rows: rows
-            .filter(|((n, _), _)| *n <= planned(&state, found.id))
-            .map(|((number, _), m)| RowView {
+            .filter(|(key, _)| slots.contains(key))
+            .map(|((number, reading), m)| RowView {
                 number: *number,
+                reading: *reading,
+                person: persons.get(*reading as usize).cloned(),
                 cm: cm(m.mm),
                 from: person_name(&state, &m.from),
                 setting: throws(&state, found.id, *number).unwrap_or_default(),
@@ -409,7 +454,9 @@ pub fn step(device: &Device, id: &Uuid, step: &str, all: bool) -> Result<StepVie
         has_form: found.form,
         form: state.forms.get(found.id).cloned(),
         by_combination: match found.id {
-            "hand_effects" => cells(&state).unwrap_or_default().into_iter().map(|c| Cell { mean: 0.0, ..c }).collect(),
+            "hand_effects" => {
+                combinations(&state).unwrap_or_default().into_iter().map(|c| Cell { mean: 0.0, ..c }).collect()
+            }
             _ => Vec::new(),
         },
         analysis: (!found.inputs.is_empty()).then(|| analysis(&state, found, viewer)),
@@ -513,7 +560,15 @@ pub fn courses(device: &Device) -> Result<Vec<CourseLine>> {
     lines.collect()
 }
 
-/// Oberprojekt für die Übung allein auf dem eigenen Rechner.
-pub fn solo() -> Result<Assignment> {
-    Assignment::new("Kurzübung", Template::Short, true, Options::default())
+/// Oberprojekt für ein Projekt allein auf dem eigenen Rechner.
+pub fn solo(template: Template, simulated: bool) -> Result<Assignment> {
+    if template == Template::Short && !simulated {
+        return Err(crate::invalid("Die Kurzübung gibt es nur am simulierten Katapult."));
+    }
+    let title = match (template, simulated) {
+        (Template::Short, _) => "Kurzübung",
+        (Template::Full, true) => "Ganzer Ablauf, simuliert",
+        (Template::Full, false) => "Eigener Versuch",
+    };
+    Assignment::new(title, template, simulated, Options::default())
 }

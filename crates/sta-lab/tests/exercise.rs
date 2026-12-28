@@ -39,6 +39,10 @@ fn throw_all(d: &Device, project: &Uuid, step: &str) {
     submit(d, project, step).unwrap();
 }
 
+fn throws_of(numbers: &[u32]) -> Vec<(u32, u32)> {
+    numbers.iter().map(|n| (*n, 0)).collect()
+}
+
 /// Rechnet die Effekte aus den gezeigten Würfen, wie es die Gruppe von Hand tut.
 fn by_hand(view: &StepView) -> Value {
     let mean = |a: bool, b: bool| {
@@ -53,14 +57,14 @@ fn by_hand(view: &StepView) -> Value {
 }
 
 fn setting(d: &Device, project: &Uuid) -> Value {
-    let solved = solve(&d.state(project).unwrap(), 1, 13.0).unwrap();
-    json!({"a": (solved.value.unwrap() * 1000.0) as i64, "b": 13_000})
+    let solved = solve(&d.state(project).unwrap(), &[150.0, 13.0], 0).unwrap();
+    json!({"a": (solved.choices[0].0 * 1000.0) as i64, "b": 13_000})
 }
 
 #[test]
 fn alone_from_start_to_finish() {
     let d = device("Ada");
-    let p = d.create_local_project(&solo().unwrap(), "Zu Hause").unwrap();
+    let p = d.create_local_project(&solo(Template::Short, true).unwrap(), "Zu Hause").unwrap();
     assert_eq!(project(&d, &p).unwrap().viewer, Viewer::Lead);
     assert_eq!(project(&d, &p).unwrap().next, Some("baseline"));
 
@@ -69,15 +73,15 @@ fn alone_from_start_to_finish() {
     assert!(run(&d, &p, "baseline").is_err());
     throw_next(&d, &p, "baseline", false).unwrap();
     submit(&d, &p, "baseline").unwrap();
-    assert!(run(&d, &p, "baseline").unwrap_err().to_string().contains("4 Würfe"));
+    assert!(run(&d, &p, "baseline").unwrap_err().to_string().contains("4 Werte"));
     assert!(close(&d, &p, Stage::Measure).is_err());
     throw_all(&d, &p, "baseline");
     run(&d, &p, "baseline").unwrap();
     let view = step(&d, &p, "baseline", false).unwrap();
     let analysis = view.analysis.unwrap();
     assert_eq!((analysis.status, analysis.differs), (AnalysisStatus::Current, false));
-    let Some(Evaluation::Baseline { summary, .. }) = analysis.result else { panic!("keine Auswertung") };
-    assert!((summary.mean - 388.8).abs() < 12.0, "{summary:?}");
+    let Some(Evaluation::Series { series, .. }) = analysis.result else { panic!("keine Auswertung") };
+    assert!((series.summary.mean - 388.8).abs() < 12.0, "{series:?}");
     assert_eq!(project(&d, &p).unwrap().next, Some("baseline"), "erst abschließen, dann weiter");
     close(&d, &p, Stage::Measure).unwrap();
     assert_eq!(project(&d, &p).unwrap().next, Some("trials"));
@@ -106,8 +110,9 @@ fn alone_from_start_to_finish() {
     d.reveal(&p, &j.id, vec![]).unwrap();
     let j = step(&d, &p, "confirmation", false).unwrap().judgement.unwrap();
     let verdict = j.verdict.unwrap();
-    assert_eq!(verdict.truth.len(), 3);
-    assert!((verdict.truth[0].1 - 57.0).abs() < 1e-9 && (verdict.truth[0].2 - 57.0).abs() < 15.0);
+    let truth = verdict.truth.unwrap().effects;
+    assert_eq!(truth.len(), 3);
+    assert!((truth[0].1 - 57.0).abs() < 1e-9 && (truth[0].2 - 57.0).abs() < 15.0);
     close(&d, &p, Stage::Improve).unwrap();
     let view = project(&d, &p).unwrap();
     assert!(view.finished && view.next.is_none());
@@ -116,7 +121,7 @@ fn alone_from_start_to_finish() {
 #[test]
 fn mistakes_by_hand_are_named() {
     let d = device("Ada");
-    let p = d.create_local_project(&solo().unwrap(), "Zu Hause").unwrap();
+    let p = d.create_local_project(&solo(Template::Short, true).unwrap(), "Zu Hause").unwrap();
     throw_all(&d, &p, "baseline");
     run(&d, &p, "baseline").unwrap();
     close(&d, &p, Stage::Measure).unwrap();
@@ -193,10 +198,10 @@ fn a_group_shares_the_work() {
     assert_eq!(project(lead, p).unwrap().scenario, None, "die Gruppe erfährt das Szenario nicht");
 
     // Abwechselnd verteilt; Projektleitung und Mitglied werfen nicht, die Projektleitung kann aber einspringen.
-    assert_eq!(c.view(1, "baseline").capture.unwrap().open, [1, 3, 5]);
-    assert_eq!(c.view(2, "baseline").capture.unwrap().open, [2, 4]);
+    assert_eq!(c.view(1, "baseline").capture.unwrap().open, throws_of(&[1, 3, 5]));
+    assert_eq!(c.view(2, "baseline").capture.unwrap().open, throws_of(&[2, 4]));
     assert!(c.view(0, "baseline").capture.unwrap().open.is_empty());
-    assert_eq!(step(lead, p, "baseline", true).unwrap().capture.unwrap().open, [1, 2, 3, 4, 5]);
+    assert_eq!(step(lead, p, "baseline", true).unwrap().capture.unwrap().open, throws_of(&[1, 2, 3, 4, 5]));
     assert!(throw_next(&c.group[3], p, "baseline", true).is_err());
 
     // Ein Paket geht zurück, die Nummern werden wieder frei.
@@ -208,7 +213,7 @@ fn a_group_shares_the_work() {
     lead.return_packet(p, &packet.id, "Bitte noch einmal messen").unwrap();
     c.settle();
     let back = c.view(1, "baseline");
-    assert_eq!((back.returned.len(), back.capture.unwrap().open), (1, vec![1, 3, 5]));
+    assert_eq!((back.returned.len(), back.capture.unwrap().open), (1, throws_of(&[1, 3, 5])));
     c.collect("baseline");
     assert!(c.view(1, "baseline").returned.is_empty());
 
@@ -248,7 +253,7 @@ fn a_group_shares_the_work() {
     for d in c.group.iter().chain([&c.leader]) {
         let j = step(d, p, "confirmation", false).unwrap().judgement.unwrap();
         assert_eq!(j.opinions.len(), 4);
-        assert!(j.verdict.unwrap().scenario.contains("zweite Dokumentation"));
+        assert!(j.verdict.unwrap().truth.unwrap().scenario.contains("zweite messende Person"));
     }
 }
 
@@ -258,13 +263,13 @@ fn a_correction_outdates_the_evaluation() {
     let (p, lead) = (&c.project, &c.group[0]);
     c.collect("baseline");
     run(lead, p, "baseline").unwrap();
-    lead.correct_row(p, "baseline", (2, 0), Some(3333), "Zahlendreher").unwrap();
+    lead.correct_row(p, "baseline", (2, 0), Correction::Value(3333), "Zahlendreher").unwrap();
     c.settle();
     let a = c.view(3, "baseline").analysis.unwrap();
     assert!(a.status == AnalysisStatus::Outdated && a.result.is_none());
-    lead.correct_row(p, "baseline", (2, 0), None, "Ball rutschte").unwrap();
+    lead.correct_row(p, "baseline", (2, 0), Correction::Strike, "Ball rutschte").unwrap();
     c.settle();
-    assert_eq!(c.view(2, "baseline").capture.unwrap().open, [2], "ein gestrichener Wurf wird wiederholt");
+    assert_eq!(c.view(2, "baseline").capture.unwrap().open, throws_of(&[2]), "ein gestrichener Wurf wird wiederholt");
     assert!(missing(&lead.state(p).unwrap(), Stage::Measure).iter().any(|m| m.contains("4 von 5")));
 }
 
@@ -274,7 +279,7 @@ fn every_group_can_reach_the_target() {
     let (mut reachable, mut fits) = (0, 0);
     for _ in 0..40 {
         let d = device("Ada");
-        let p = d.create_local_project(&solo().unwrap(), "Zufall").unwrap();
+        let p = d.create_local_project(&solo(Template::Short, true).unwrap(), "Zufall").unwrap();
         throw_all(&d, &p, "baseline");
         run(&d, &p, "baseline").unwrap();
         close(&d, &p, Stage::Measure).unwrap();
@@ -284,17 +289,17 @@ fn every_group_can_reach_the_target() {
         close(&d, &p, Stage::Analyze).unwrap();
         let state = d.state(&p).unwrap();
         // Von der Mitte aus lösbar, egal welcher Faktor fest bleibt.
-        reachable += [(1, 13.0), (0, 150.0)].iter().all(|(f, v)| solve(&state, *f, *v).unwrap().value.is_some()) as u32;
+        reachable += [0, 1].iter().all(|free| !solve(&state, &[150.0, 13.0], *free).unwrap().choices.is_empty()) as u32;
         save_form(&d, &p, "setting", setting(&d, &p)).unwrap();
         run(&d, &p, "forecast").unwrap();
         throw_all(&d, &p, "confirmation");
         run(&d, &p, "confirmation").unwrap();
-        let Some(Evaluation::Confirmation { summary, mean_range, .. }) =
+        let Some(Evaluation::Confirmation { series, mean_range, .. }) =
             step(&d, &p, "confirmation", false).unwrap().analysis.unwrap().result
         else {
             panic!("keine Auswertung")
         };
-        fits += (mean_range.0..=mean_range.1).contains(&summary.mean) as u32;
+        fits += (mean_range.0..=mean_range.1).contains(&series.summary.mean) as u32;
     }
     assert_eq!(reachable, 40);
     assert!(fits >= 33, "nur {fits} von 40 bestätigt, erwartet sind etwa 38");

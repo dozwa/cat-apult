@@ -2,7 +2,7 @@
 
 Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unterricht im Qualitätsmanagement. Gruppen planen, messen und werten gemeinsam aus; eine Übung mit simuliertem Katapult geht auch allein und ohne Netz.
 
-> **Stand: im Aufbau.** Die Kurzübung am simulierten Katapult läuft durchgehend: allein oder als Gruppe mit Projektleitung, Dokumentation und Mitgliedern, begleitet von der Kursleitung. Der Versuch mit allen fünf Stufen folgt.
+> **Stand: im Aufbau.** Zwei Abläufe laufen durchgehend: eine Kurzübung am simulierten Katapult und der Versuch mit allen fünf DMAIC-Stufen, am eigenen oder am simulierten Katapult. Beides geht allein oder als Gruppe mit Projektleitung, Dokumentation und Mitgliedern, begleitet von der Kursleitung. Es fehlen der Export für den Bericht und Installationspakete mit fester Signatur.
 
 | Pfad | Inhalt |
 | --- | --- |

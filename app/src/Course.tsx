@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Assignment, call, CoursePage as Page, OPTION, Options, plural, ProjectLine, useView, when } from "./api";
 import { ProjectList } from "./Home";
-import { AssignmentFields, Draft, endOf, inMonths, NO_OPTIONS } from "./NewCourse";
+import { AssignmentFields, Draft, endOf, flowOf, inMonths, NEW } from "./NewCourse";
 import { useAct, useShell } from "./shell";
 import { Banner, Confirmed, Empty, Group, Modal, PageHeader, Pill } from "./ui";
 
@@ -58,7 +58,7 @@ function Overview({ assignment, projects }: { assignment: Assignment; projects: 
   const { go } = useShell();
   const on = (Object.keys(OPTION) as (keyof Options)[]).filter((k) => assignment.options[k]).map((k) => OPTION[k].title);
   return (
-    <Group title={assignment.title} footer={on.length ? `Eingeschaltet: ${on.join(", ")}.` : "Du siehst alle Gruppen, greifst hier aber nicht ein."}>
+    <Group title={assignment.title} footer={`${flowOf(assignment).name}. ${on.length ? `Eingeschaltet: ${on.join(", ")}.` : "Du siehst alle Gruppen, greifst hier aber nicht ein."}`}>
       {projects.length === 0 ? <Empty icon="people" title="Noch keine Gruppe">Sobald eine Projektleitung ihre Gruppe anlegt, steht sie hier.</Empty> : (
         <div className="table-scroll">
           <table className="table">
@@ -104,7 +104,7 @@ function Publish({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function Add({ id, onClose }: { id: string; onClose: () => void }) {
-  const [draft, setDraft] = useState<Draft>({ title: "", options: { ...NO_OPTIONS, hints: true, transfer: true } });
+  const [draft, setDraft] = useState<Draft>(NEW);
   const { busy, act } = useAct();
   const go = () => draft.title.trim() && void act(() => call("assignment_add", { course: id, assignment: draft }).then(() => true), "Oberprojekt hinzugefügt.").then((ok) => ok && onClose());
   return (
@@ -145,7 +145,7 @@ function Taking({ page }: { page: Page }) {
         return (
           <section key={a.id} className="section">
             <h2>{a.title}</h2>
-            {own.length > 0 ? <ProjectList projects={own} within /> : a.template === "full" ? <p className="muted">Dafür braucht die App eine neuere Fassung.</p> : (
+            {own.length > 0 ? <ProjectList projects={own} within /> : (
               <div className="task">
                 {before ? (
                   <>

@@ -8,7 +8,9 @@ Statapult ist die Desktop-App (Rust, Tauri 2, React) für den DMAIC-Versuch am K
 - **Fachlogik nur in den Crates**, nie in der Oberfläche oder der Tauri-Hülle.
 - **Der Rechenkern hat eine Referenz.** Weicht er vom Notebook ab, gehört die Abweichung in `crates/sta-stats/README.md` und ein Test in `tests/behaviour.rs`.
 - **Rechte und Regeln stehen in `sta-core/src/state.rs`**, nirgends sonst. Der Stand entsteht allein aus dem Protokoll und muss auf jedem Gerät gleich sein, egal in welcher Reihenfolge etwas ankommt.
-- **Was fachlich zu tun ist, steht in `sta-lab`**: Versuchsplan, simulierte Würfe, Auswertung, Sicht je Rolle. Die Zahlen der Kurzübung (`exercise.rs`) gehören zu jedem Projekt, das damit angelegt wurde, und ändern sich nach dem ersten Einsatz nicht mehr.
+- **Was fachlich zu tun ist, steht in `sta-lab`**: Versuchsplan, simulierte Würfe, Auswertung, Sicht je Rolle. Die Zahlen der Kurzübung (`setup.rs`) gehören zu jedem Projekt, das damit angelegt wurde, und ändern sich nach dem ersten Einsatz nicht mehr.
+- **Ein Fehlwurf ist kein Wert.** Er steht ohne Weite im Protokoll und geht in keine Rechnung ein; nirgends wird daraus eine Null.
+- **Nur Einstellbares vorschlagen:** Jeder Faktor hat eine Teilung (`FactorSpec::step`). Vorschläge und gelöste Werte liegen immer darauf und im getesteten Bereich.
 - **Oberfläche:** Regeln und Begriffe in `docs/INTERFACE.md`, Bausteine in `app/src/ui.tsx`. Die Seiten zeigen fertige Sichten aus `sta-lab`.
 - **Alte Protokolle bleiben gültig.** Einträge und Regeln nur ergänzen; eine strengere Regel macht vorhandene Projekte unlesbar.
 - **Einträge der Kursleitung hängen nicht vom Stand der Projektleitung ab** (Ausnahme: Übertragung, sie nennt ihren Anschluss). Begründung in `log.rs`.

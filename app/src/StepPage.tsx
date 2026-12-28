@@ -1,8 +1,9 @@
 // Ein Arbeitsschritt. Die Seite zeigt je nach Rolle genau eine Aufgabe; was gerade nicht geht, sagt der Kern.
 
 import { useState } from "react";
-import { call, Capture, Draft, listing, num, plain, plural, Project, ROLE, settingText, Step, useView, when } from "./api";
-import { ByCombination, HandForm, SettingForm } from "./Forms";
+import { call, listing, num, parseNumber, plain, Project, ROLE, settingText, Step, StepRow, useView, when } from "./api";
+import { CapturePart, weite } from "./Capture";
+import { ByCombination, StepForm } from "./Forms";
 import { HintDialog } from "./HintDialog";
 import { JudgementPart } from "./JudgementPart";
 import { Result } from "./Result";
@@ -11,13 +12,27 @@ import { Banner, Group, Icon, Modal, PageHeader, Pill } from "./ui";
 
 /** Ein Satz je Schritt: was hier geschieht. Alles Weitere steht unter „Nachschlagen“. */
 const INTRO: Record<string, string> = {
-  baseline: "Fünf Würfe mit der Anfangseinstellung zeigen, wie gut das Katapult jetzt trifft.",
-  trials: "Zwölf Würfe nach Plan, in ausgeloster Reihenfolge. Zu sehen ist immer nur der nächste.",
+  measuring_rule: "Bevor der erste Ball fliegt, steht fest, wie gemessen wird.",
+  factors: "Was lässt sich an eurem Katapult verstellen, und von wo bis wo?",
+  geometry: "Wie kurz und wie weit kann euer Katapult werfen?",
+  target: "Wo soll der Ball landen, und wie genau?",
+  start_setting: "Sucht von Hand eine Einstellung, die dem Ziel schon nahe kommt.",
+  test_throws: "Fünf Würfe mit der Anfangseinstellung zeigen, ob das Katapult gleichmäßig wirft.",
+  charter: "Haltet fest, was ihr verbessern wollt und was nicht dazugehört.",
+  type1: "Wie genau lässt sich mit eurem Messmittel überhaupt messen?",
+  gage_rr: "Kommen verschiedene Personen beim selben Wurf auf denselben Wert?",
+  baseline: "So trifft das Katapult jetzt. Daran messt ihr am Ende die Verbesserung.",
+  design: "Wie viele Würfe macht ihr, und mit welchen Kombinationen?",
+  trials: "Alle Würfe nach Plan, in ausgeloster Reihenfolge. Zu sehen ist immer nur der nächste.",
   hand_effects: "Rechnet die drei Effekte selbst aus. Danach vergleicht ihr mit dem Modell.",
-  model: "Die App rechnet die Effekte aus den zwölf Würfen und vergleicht sie mit euren.",
+  model: "Die App rechnet aus, welcher Faktor wie stark wirkt.",
   setting: "Legt die Einstellung fest, mit der ihr das Ziel treffen wollt.",
   forecast: "Was erwartet ihr von dieser Einstellung? Die Prognose steht fest, bevor ihr werft.",
-  confirmation: "Fünf neue Würfe zeigen, ob die Prognose stimmt.",
+  confirmation: "Neue Würfe zeigen, ob die Prognose stimmt.",
+  control_chart: "Lief das Katapult bei den Bestätigungswürfen gleichmäßig?",
+  capability: "Passt die Streuung in den Zielbereich?",
+  comparison: "Was hat sich gegenüber der Ausgangslage verbessert?",
+  reflection: "Was nehmt ihr aus dem Versuch mit?",
 };
 
 export function StepPage({ project, step: id }: { project: Project; step: string }) {
@@ -31,7 +46,7 @@ export function StepPage({ project, step: id }: { project: Project; step: string
   const leads = project.viewer === "lead";
   const open = !step.blocked;
   const hints = project.hints.filter((h) => h.step === step.id || (!h.step && !project.finished));
-  const values = step.capture ? { entered: step.capture.entered.length, total: step.capture.total } : null;
+  const ready = !step.capture || (step.capture.total > 0 && step.capture.entered === step.capture.total);
   return (
     <>
       <PageHeader
@@ -55,75 +70,17 @@ export function StepPage({ project, step: id }: { project: Project; step: string
           {r.numbers.length === 1 ? `Wurf ${r.numbers[0]} kam` : `Die Würfe ${listing(r.numbers)} kamen`} von der Projektleitung zurück: „{r.note}“ Bitte noch einmal abgeben.
         </Banner>
       ))}
-      {open && step.capture && !project.finished && <CapturePart project={project} step={step} capture={step.capture} all={all} setAll={setAll} />}
-      {step.inbox.length > 0 && <Inbox project={project} step={step} />}
+      {step.notices.map((n) => <p key={n} className="state-line"><Icon name="flag" />{n}</p>)}
       {step.id === "hand_effects" && step.by_combination.length > 0 && <ByCombination cells={step.by_combination} />}
-      {step.id === "hand_effects" && (open || step.form) && <HandForm project={project} step={step} editable={leads && open} />}
-      {step.id === "setting" && (open || step.form) && <SettingForm project={project} step={step} editable={leads && open} />}
-      {step.analysis && <Analysis project={project} step={step} ready={!values || values.entered === values.total} />}
+      {step.has_form && (open || step.form) && <StepForm project={project} step={step} editable={leads && open} />}
+      {open && step.capture && <CapturePart project={project} step={step} capture={step.capture} all={all} setAll={setAll} />}
+      {step.inbox.length > 0 && <Inbox project={project} step={step} />}
+      {step.analysis && <Analysis project={project} step={step} ready={ready} />}
       {step.judgement && <JudgementPart project={project} judgement={step.judgement} />}
       {step.rows.length > 0 && <Rows project={project} step={step} />}
       <Foot project={project} step={step} />
       {hinting && <HintDialog project={project} step={step.id} onClose={() => setHinting(false)} />}
     </>
-  );
-}
-
-function CapturePart({ project, step, capture, all, setAll }: { project: Project; step: Step; capture: Capture; all: boolean; setAll: (all: boolean) => void }) {
-  const { busy, act } = useAct();
-  const [last, setLast] = useState<number | null>(null);
-  const missing = capture.total - capture.entered.length;
-  if (missing === 0) return null;
-  const can = project.viewer === "lead" || project.viewer === "documentation";
-  const mine = capture.open.length + capture.draft.length;
-  const solo = !project.course;
-  const docs = project.people.filter((p) => p.role === "documentation");
-  if (!can || (mine === 0 && capture.waiting.length === 0)) {
-    const who = docs.length ? listing(docs.map((d) => d.name)) : project.people.find((p) => p.role === "lead")?.name;
-    return (
-      <div className="state-line">
-        <Icon name="target" />
-        <span>
-          {capture.entered.length} von {capture.total} Würfen sind im Projekt. {who ? `Gerade ${docs.length > 1 ? "werfen und messen" : "wirft und misst"}: ${who}.` : ""}
-          {can && capture.others.length > 0 && !all && <> <button className="link" onClick={() => setAll(true)}>Selbst werfen</button></>}
-        </span>
-      </div>
-    );
-  }
-  const send = () => void act(
-    () => call<number>("packet_submit", { project: project.id, step: step.id }),
-    (n) => project.viewer === "lead" ? `${plural(n, "Wurf ist", "Würfe sind")} eingetragen.` : `Paket mit ${plural(n, "Wurf", "Würfen")} abgegeben.`,
-  ).then(() => setLast(null));
-  const submit = project.viewer === "lead" ? "Würfe eintragen" : "Paket abgeben";
-  const throwing = () => void act(() => call<Draft>("throw", { project: project.id, step: step.id, all })).then((d) => d && setLast(d.number));
-  return (
-    <section className="task">
-      {capture.next !== null ? (
-        <>
-          <h2>Wurf {capture.next} von {capture.total}</h2>
-          <div className="settings-line">{capture.setting.map((s) => <div key={s.name}><small>{s.name}</small><strong>{settingText(s)}</strong></div>)}</div>
-        </>
-      ) : capture.draft.length > 0 ? <h2>Alle deine Würfe sind gemessen</h2> : <h2>Abgegeben</h2>}
-      {capture.draft.length > 0 && (
-        <ul className="draft" aria-label="Gemessen, noch nicht abgegeben">
-          {capture.draft.map((d) => <li key={d.number} className={d.number === last ? "fresh" : ""}><small>Wurf {d.number}</small>{num(d.mm / 10)} cm</li>)}
-        </ul>
-      )}
-      {capture.waiting.length > 0 && <p className="muted">{capture.waiting.length === 1 ? `Wurf ${capture.waiting[0]} ist abgegeben und wartet` : `Die Würfe ${listing(capture.waiting)} sind abgegeben und warten`} auf die Projektleitung.</p>}
-      {(capture.next !== null || capture.draft.length > 0) && (
-        <div className="task-actions">
-          {capture.next !== null && <button className="primary" disabled={busy} onClick={throwing}>Werfen und messen</button>}
-          {capture.draft.length > 0 && <button className={capture.next === null ? "primary" : ""} disabled={busy} onClick={send}>{submit}</button>}
-          {capture.next !== null && capture.draft.length > 0 && <span className="why">Noch {plural(capture.open.length, "Wurf", "Würfe")} für dich.</span>}
-        </div>
-      )}
-      {!solo && capture.others.length > 0 && !all && (
-        <p className="muted">
-          {capture.others.length === 1 ? `Wurf ${capture.others[0]} übernimmt` : `Die Würfe ${listing(capture.others)} übernimmt`} die andere Dokumentation.{" "}
-          <button className="link" onClick={() => setAll(true)}>Auch diese werfen</button>
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -144,7 +101,7 @@ function Inbox({ project, step }: { project: Project; step: Step }) {
               </span>
             )}
           </div>
-          <ul className="draft">{p.values.map(([n, cm]) => <li key={n}><small>Wurf {n}</small>{num(cm)} cm</li>)}</ul>
+          <ul className="draft">{p.values.map(([n, reading, cm]) => <li key={`${n}.${reading}`}><small>{step.capture?.grid ? `Nr. ${n}, ${step.capture.persons[reading] ?? ""}` : `Wurf ${n}`}</small>{weite(cm)}</li>)}</ul>
           {p.problem && <span className="error-text">So geht es nicht: {p.problem}</span>}
         </div>
       ))}
@@ -178,7 +135,7 @@ function Analysis({ project, step, ready }: { project: Project; step: Step; read
   const leads = project.viewer === "lead";
   const run = () => void act(() => call("analyse", { project: project.id, step: step.id }));
   const can = leads && !step.blocked && ready;
-  const verb = step.id === "forecast" ? "Prognose berechnen" : step.id === "model" ? "Modell berechnen" : "Auswerten";
+  const verb = step.id === "comparison" ? "Vergleichen" : step.id === "forecast" ? "Prognose berechnen" : step.id === "model" ? "Modell berechnen" : "Auswerten";
   if (a.status === "current" && a.result) {
     return (
       <section className="section">
@@ -194,10 +151,9 @@ function Analysis({ project, step, ready }: { project: Project; step: Step; read
       {can && (
         <section className="task">
           <h2>{verb}</h2>
-          <p className="muted">{project.course ? "Danach sehen alle in der Gruppe das Ergebnis." : "Alle Werte sind da."}</p>
+          <p className="muted">{a.why_not ?? (project.course ? "Danach sehen alle in der Gruppe das Ergebnis." : "Alle Werte sind da.")}</p>
           <div className="task-actions">
             <button className="primary" disabled={busy || !!a.why_not} onClick={run}>{verb}</button>
-            {a.why_not && <span className="why">{a.why_not}</span>}
           </div>
         </section>
       )}
@@ -207,23 +163,25 @@ function Analysis({ project, step, ready }: { project: Project; step: Step; read
 }
 
 function Rows({ project, step }: { project: Project; step: Step }) {
-  const [editing, setEditing] = useState<{ number: number; cm: number } | null>(null);
+  const [editing, setEditing] = useState<StepRow | null>(null);
   const edits = project.viewer === "lead" && !step.blocked;
+  const grid = step.capture?.grid ?? false;
   // Steht das Katapult bei allen Würfen gleich, genügt es, das einmal zu sagen.
-  const text = (r: Step["rows"][number]) => r.setting.map((s) => `${s.name} ${settingText(s)}`).join(", ");
+  const text = (r: StepRow) => r.setting.map((s) => `${s.name} ${settingText(s)}`).join(", ");
   const constant = step.rows.every((r) => text(r) === text(step.rows[0]));
   return (
     <section className="section">
       <h2>Messwerte <span className="count">{step.rows.length}</span>{constant && <small className="push muted">{text(step.rows[0])}</small>}</h2>
       <div className="group-body table-scroll">
         <table className="table">
-          <thead><tr><th>Wurf</th>{!constant && step.rows[0].setting.map((s) => <th key={s.name}>{s.name}</th>)}<th className="num">Weite in cm</th>{project.course && <th>Gemessen von</th>}{edits && <th />}</tr></thead>
+          <thead><tr><th>{grid ? "Nr." : "Wurf"}</th>{grid && <th>Person</th>}{!constant && step.rows[0].setting.map((s) => <th key={s.name}>{s.name}</th>)}<th className="num">Weite in cm</th>{project.course && <th>Eingetragen von</th>}{edits && <th />}</tr></thead>
           <tbody>
             {step.rows.map((r) => (
-              <tr key={r.number}>
+              <tr key={`${r.number}.${r.reading}`}>
                 <td>{r.number}</td>
+                {grid && <td>{r.person}</td>}
                 {!constant && r.setting.map((s) => <td key={s.name}>{settingText(s)}</td>)}
-                <td className="num">{num(r.cm)}</td>
+                <td className="num">{r.cm === null ? <Pill>Fehlwurf</Pill> : num(r.cm)}</td>
                 {project.course && <td>{r.from}</td>}
                 {edits && <td className="actions"><button className="link" onClick={() => setEditing(r)}>Ändern</button></td>}
               </tr>
@@ -236,22 +194,33 @@ function Rows({ project, step }: { project: Project; step: Step }) {
   );
 }
 
-function Correct({ project, step, row, onClose }: { project: Project; step: Step; row: { number: number; cm: number }; onClose: () => void }) {
-  const [text, setText] = useState(num(row.cm));
-  const [strike, setStrike] = useState(false);
+type To = "value" | "miss" | "strike";
+
+function Correct({ project, step, row, onClose }: { project: Project; step: Step; row: StepRow; onClose: () => void }) {
+  const [to, setTo] = useState<To>("value");
+  const [text, setText] = useState(row.cm === null ? "" : num(row.cm));
   const [reason, setReason] = useState("");
   const { busy, act } = useAct();
-  const clean = text.trim().replace(",", ".");
-  const value = /^\d+(\.\d)?$/.test(clean) ? Number(clean) : null;
-  const wrong = !strike && (value === null || value <= 0 || value > 2000);
-  const same = !strike && value === row.cm;
+  const value = parseNumber(text);
+  const wrong = to === "value" && (value === null || value <= 0 || value > 2000);
+  const same = (to === "value" && value === row.cm) || (to === "miss" && row.cm === null);
   const ready = !wrong && !same && !!reason.trim();
-  const go = () => ready && void act(() => call("row_correct", { project: project.id, step: step.id, number: row.number, mm: strike ? null : Math.round(value! * 10), reason }).then(() => true)).then((ok) => ok && onClose());
+  const go = () => ready && void act(() => call("row_correct", {
+    project: project.id, step: step.id, number: row.number, reading: row.reading, to: to === "value" ? { value: Math.round(value! * 10) } : to, reason,
+  }).then(() => true)).then((ok) => ok && onClose());
+  const grid = step.capture?.grid ?? false;
+  const choices: [To, string, string][] = [
+    ["value", "Anderer Wert", ""],
+    ...(grid ? [] : [["miss", "War ein Fehlwurf", "Er zählt als geworfen, geht aber in keine Rechnung ein."] as [To, string, string]]),
+    ["strike", "Streichen und wiederholen", "Der Wert verschwindet und wird neu erhoben."],
+  ];
   return (
-    <Modal title={`Wurf ${row.number} ändern`} onClose={onClose} onEnter={go}
-      footer={<><button onClick={onClose}>Abbrechen</button><button className="primary" disabled={!ready || busy} onClick={go}>{strike ? "Streichen" : "Ändern"}</button></>}>
-      <label className="field">Weite in cm<input value={text} disabled={strike} inputMode="decimal" aria-invalid={wrong} onChange={(e) => setText(e.target.value)} />{wrong ? <small className="wrong">Eine Zahl bis 2000 mit höchstens einer Nachkommastelle, etwa {plain(312.5)}.</small> : <small>Bisher {num(row.cm)} cm.</small>}</label>
-      <label className="check"><input type="checkbox" checked={strike} onChange={(e) => setStrike(e.target.checked)} /><span>Wurf streichen<small>Er wird danach noch einmal geworfen.</small></span></label>
+    <Modal title={`${grid ? "Nummer" : "Wurf"} ${row.number} ändern`} onClose={onClose} onEnter={go}
+      footer={<><button onClick={onClose}>Abbrechen</button><button className="primary" disabled={!ready || busy} onClick={go}>{to === "strike" ? "Streichen" : "Ändern"}</button></>}>
+      <fieldset className="choices">
+        {choices.map(([key, name, hint]) => <label key={key} className="check"><input type="radio" name="to" checked={to === key} onChange={() => setTo(key)} /><span>{name}{hint && <small>{hint}</small>}</span></label>)}
+      </fieldset>
+      {to === "value" && <label className="field">Weite in cm<input value={text} inputMode="decimal" aria-invalid={wrong && text.trim() !== ""} onChange={(e) => setText(e.target.value)} />{wrong && text.trim() !== "" ? <small className="wrong">Eine Zahl bis 2000, etwa {plain(312.5)}.</small> : <small>Bisher: {weite(row.cm)}.</small>}</label>}
       <label className="field">Grund<input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /><small>Änderung und Grund stehen für alle im Verlauf.</small></label>
     </Modal>
   );

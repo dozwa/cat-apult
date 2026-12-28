@@ -25,6 +25,8 @@ Jede Form ist ein Baustein in `app/src/ui.tsx`: `Modal`, `Banner`, `Confirmed`, 
 - **Warum etwas gesperrt ist, sagt der Kern** (`blocked`, `why_not`). Die Oberfläche entscheidet nichts und rechnet nichts.
 - **Dialoge:** Titel sagt, was getan wird; „Abbrechen“ links vom gefüllten Knopf; Esc bricht ab; ein Klick daneben schließt nicht; der Fokus kehrt zurück.
 - **Meldungen:** Es gibt nur die Antwort auf den letzten Schritt. Sieht man das Ergebnis ohnehin auf der Seite, gibt es keine.
+- **Eingaben gehen nie verloren.** Getipptes bleibt stehen, bis es gespeichert ist; schnelle Eingaben in Tabellen werden der Reihe nach gespeichert (`Capture.tsx`), die Abgabe wartet darauf.
+- **Abgeschlossene Stufen** klappen in der Seitenleiste zusammen, damit der jetzige Schritt zu sehen bleibt.
 - **Was andere sehen,** steht dort, wo man es auslöst.
 - **Zahlen:** deutsches Komma, eine Nachkommastelle bei Weiten, richtiges Minus, Einheit dabei.
 
@@ -40,6 +42,8 @@ Hell, dunkel oder wie das System; drei Schriftgrößen, die größte für den Be
 | --- | --- |
 | Kurs, Oberprojekt, Projekt | Kurs der Kursleitung; darin Aufgaben für alle Gruppen; je Gruppe eines |
 | Stufe, Schritt | Define bis Control; ein Schritt ist eine Seite |
+| Fehlwurf | Der Ball kam nicht regulär auf. Zählt als geworfen, geht in keine Rechnung ein. |
+| Teilung | kleinster Schritt, den ein Faktor am Katapult erlaubt |
 | Datenpaket | Würfe, die die Dokumentation abgibt; die Projektleitung übernimmt es oder gibt es zurück |
 | Urteil, Aufdecken | verdeckte Einschätzung jeder Person; danach stehen alle nebeneinander |
 | Kurscode, Gruppencode | der eine gründet Gruppen, der andere holt Personen dazu |

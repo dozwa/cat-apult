@@ -507,6 +507,12 @@ button.danger { color: var(--red); }
 .intro { margin: -6px 0 18px; color: var(--soft); line-height: 1.5; max-width: 40rem; }
 .state-line { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 18px; color: var(--soft); font-size: var(--size-aside); }
 .state-line .icon { margin-top: 2px; }
+.nav-fold { width: 100%; min-height: 26px; border: 0; background: none; margin: 8px 0 0; }
+.nav-fold:hover:not(:disabled) { background: var(--hover); }
+.fold-state { display: inline-flex; align-items: center; gap: 5px; color: var(--ok); }
+.fold-state svg:first-child { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.fold-state .icon { color: var(--faint); transition: transform 0.12s; }
+.nav-fold[aria-expanded="true"] .fold-state .icon { transform: rotate(90deg); }
 /* Die Aufgabe der Seite. Hier steht ihr gefüllter Knopf. */
 .task { display: flex; flex-direction: column; gap: 14px; margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: inset 3px 0 0 var(--accent); }
 .task > h2 { font: 600 var(--size-title-small)/1.25 var(--serif); }
@@ -528,6 +534,7 @@ button.danger { color: var(--red); }
 .packet + .packet { border-top: 1px solid var(--rule); }
 .packet-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
 .fields { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.fields > .field:only-child { max-width: 300px; }
 .field > button.link { justify-self: start; font-weight: 400; }
 .choices { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; }
 .choices legend { padding: 0; margin-bottom: 8px; font-weight: 650; font-size: var(--size-aside); }
@@ -560,12 +567,35 @@ button.danger { color: var(--red); }
 .lookup h3 { font-size: var(--size-aside); font-weight: 650; margin-bottom: 3px; }
 .lookup ol, .lookup ul { margin: 4px 0 0; padding-left: 1.35em; display: grid; gap: 4px; }
 .lookup .formula { padding: 7px 10px; border-radius: var(--radius); background: var(--page); box-shadow: inset 0 0 0 1px var(--rule); }
+.lookup .formula + .formula { margin-top: 6px; }
+.lookup .formula + dl { margin-top: 8px; }
 .lookup dl { margin: 0; }
 .lookup dt { font-weight: 650; }
 .lookup dd { margin: 0 0 7px; color: var(--soft); }
 .help h2 { font: 600 var(--size-title-small)/1.3 var(--serif); margin: 26px 0 8px; }
 .help p, .help ul { max-width: 42rem; line-height: 1.6; }
 .help ul { padding-left: 1.3em; display: grid; gap: 5px; }
+
+.rule { padding: 12px 16px; border-radius: var(--radius); background: var(--desk); line-height: 1.55; }
+.rule ol { margin: 8px 0 0; padding-left: 1.4em; display: grid; gap: 3px; }
+.rule + .field, .rule + .facts { margin-top: 2px; }
+.facts { margin: 12px 0 0; display: grid; gap: 10px; }
+.facts dt { font-weight: 650; font-size: var(--size-aside); }
+.facts dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.factor { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 14px; align-items: start; margin: 0; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--rule); }
+.factor legend { display: flex; align-items: baseline; gap: 12px; padding: 0; margin-bottom: 8px; font-weight: 650; }
+.factor legend .link { font-weight: 400; font-size: var(--size-small); }
+.factor .wide { grid-column: 1 / -1; }
+.entry { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+.entry .field { width: 180px; }
+.entry > button { margin-top: 24px; min-height: 36px; }
+.settings-line .pill { align-self: flex-start; }
+.draft li button.plain { margin: 0 -5px 0 4px; padding: 2px; }
+.grid-input input { width: 88px; text-align: right; min-height: 28px; padding: 3px 8px; }
+.grid-input td { padding-top: 4px; padding-bottom: 4px; }
+.notes { margin: -4px 0 14px; font-size: var(--size-aside); line-height: 1.5; }
+.remarks { margin: 0 0 6px; padding-left: 1.2em; display: grid; gap: 4px; color: var(--soft); font-size: var(--size-aside); line-height: 1.5; }
+.chart-title { margin: 4px 0 8px; font-size: var(--size-aside); font-weight: 650; }
 
 /* ---------------------------------------------------------------- Diagramme */
 
@@ -574,6 +604,8 @@ button.danger { color: var(--red); }
 .chart text { font: 500 11.5px var(--ui); fill: var(--soft); font-variant-numeric: tabular-nums; }
 .chart text.strong { fill: var(--ink); font-weight: 650; }
 .chart .axis { stroke: var(--rule); stroke-width: 1; }
+.chart .strong-axis { stroke: var(--faint); }
+.chart .odd { fill: var(--red); }
 .chart .ref { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart .tolerance { fill: var(--band); }
 .chart .s1 { fill: var(--series-1); }

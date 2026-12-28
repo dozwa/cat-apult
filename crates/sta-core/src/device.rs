@@ -17,7 +17,7 @@ use crate::course::{name, Assignment, Behind, CourseDoc, Door, Invite};
 use crate::error::{conflict, forbidden, integrity, invalid, not_found, Error, Result};
 use crate::flow::Stage;
 use crate::identity::{random, Identity, PersonId, Signed, Statement};
-use crate::log::{Body, Chain, CourseRef, Entry, Role, Skip};
+use crate::log::{Body, Chain, Correction, CourseRef, Entry, Role, Skip};
 use crate::message::{Commit, Disclosure, Join, Message, Need, Packet, Row};
 use crate::seal::{self, Envelope};
 use crate::state::{fold, Chains, Judgement, PacketFate, State};
@@ -465,10 +465,10 @@ impl Device {
         project: &Uuid,
         step: &str,
         (number, reading): (u32, u32),
-        mm: Option<i64>,
+        to: Correction,
         reason: &str,
     ) -> Result<()> {
-        self.write(project, Body::RowCorrected { step: step.into(), number, reading, mm, reason: reason.into() })
+        self.write(project, Body::RowCorrected { step: step.into(), number, reading, to, reason: reason.into() })
     }
 
     /// Hält eine Auswertung fest. Ab jetzt sehen sie alle; ist der Schritt mit Urteil, beginnt die Runde.

@@ -46,6 +46,17 @@ pub struct Skip {
     pub reason: String,
 }
 
+/// Was aus einem Messwert wird, der schon im Protokoll steht.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Correction {
+    Value(i64),
+    /// War doch ein Fehlwurf.
+    Miss,
+    /// Gestrichen; der Wurf wird wiederholt.
+    Strike,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Body {
@@ -82,12 +93,11 @@ pub enum Body {
         person: PersonId,
         note: String,
     },
-    /// Neuer Wert, oder ohne Wert: gestrichen.
     RowCorrected {
         step: String,
         number: u32,
         reading: u32,
-        mm: Option<i64>,
+        to: Correction,
         reason: String,
     },
     AnalysisRun {

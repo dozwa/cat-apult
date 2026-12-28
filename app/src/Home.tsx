@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { call, ProjectLine, ROLE, Start, when } from "./api";
-import { NewCourse } from "./NewCourse";
+import { FLOW, NewCourse } from "./NewCourse";
 import { useAct, useShell } from "./shell";
 import { Banner, Icon, Modal, Pill } from "./ui";
 
@@ -48,7 +48,7 @@ export function Home({ start }: { start: Start }) {
           <div>
             <dt>Allein üben</dt>
             <dd>
-              Die Kurzübung am simulierten Katapult, etwa 25 Minuten. Alles bleibt auf diesem Rechner.
+              Am simulierten oder am eigenen Katapult. Alles bleibt auf diesem Rechner.
               <span><button onClick={() => setOpen("solo")}>Übung beginnen</button></span>
             </dd>
           </div>
@@ -141,10 +141,12 @@ function Join({ server, onClose }: { server: string | null; onClose: () => void 
 function Solo({ count, onClose }: { count: number; onClose: () => void }) {
   const { go } = useShell();
   const [title, setTitle] = useState(count === 0 ? "Meine Übung" : `Meine Übung ${count + 1}`);
+  const [flow, setFlow] = useState<string>("short");
   const { busy, act } = useAct();
   function begin() {
     if (!title.trim()) return;
-    void act(() => call<string>("project_solo", { title })).then((id) => id && go({ page: "project", id, part: "" }));
+    const { template, simulated } = FLOW.find((f) => f.id === flow)!;
+    void act(() => call<string>("project_solo", { title, template, simulated })).then((id) => id && go({ page: "project", id, part: "" }));
   }
   return (
     <Modal
@@ -153,6 +155,9 @@ function Solo({ count, onClose }: { count: number; onClose: () => void }) {
       onEnter={begin}
       footer={<><button onClick={onClose}>Abbrechen</button><button className="primary" disabled={!title.trim() || busy} onClick={begin}>Beginnen</button></>}
     >
+      <fieldset className="choices">
+        {FLOW.map((f) => <label key={f.id} className="check"><input type="radio" name="flow" checked={flow === f.id} onChange={() => setFlow(f.id)} /><span>{f.name}<small>{f.text}</small></span></label>)}
+      </fieldset>
       <label className="field">Name der Übung<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></label>
       <p className="hint"><Icon name="lock" size={14} />Du übernimmst alle Rollen. Später lässt sich die Übung nicht mit einem Kurs verbinden.</p>
     </Modal>

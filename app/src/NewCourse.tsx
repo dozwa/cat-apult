@@ -6,8 +6,15 @@ import { Backup } from "./Backup";
 import { useAct, useShell } from "./shell";
 import { Banner, More, Modal } from "./ui";
 
-export const NO_OPTIONS: Options = { hints: false, transfer: false, release: false, scenarios: false };
-export type Draft = Pick<Assignment, "title" | "options">;
+export type Draft = Pick<Assignment, "title" | "options" | "template" | "simulated">;
+export const NEW: Draft = { title: "", template: "short", simulated: true, options: { hints: true, transfer: true, release: false, scenarios: false } };
+
+export const FLOW = [
+  { id: "short", template: "short", simulated: true, name: "Kurzübung am simulierten Katapult", text: "Sieben Schritte, etwa 25 Minuten." },
+  { id: "real", template: "full", simulated: false, name: "Katapult-Versuch mit dem eigenen Katapult", text: "Alle fünf Stufen, ein ganzer Tag." },
+  { id: "simulated", template: "full", simulated: true, name: "Alle fünf Stufen am simulierten Katapult", text: "Zum Durchspielen vor dem Versuchstag, etwa 1 Stunde." },
+] as const;
+export const flowOf = (d: { template: string; simulated: boolean }) => FLOW.find((f) => f.template === d.template && f.simulated === d.simulated)!;
 
 /** Mittags am letzten Tag: So ist es in jeder Zeitzone der richtige Tag. */
 export const endOf = (day: string) => Math.floor(new Date(`${day}T12:00:00`).getTime() / 1000);
@@ -27,14 +34,15 @@ export function AssignmentFields({ value, onChange }: { value: Draft; onChange: 
       </label>
       <label className="field">
         Ablauf
-        <select value="short" onChange={() => {}}>
-          <option value="short">Kurzübung am simulierten Katapult</option>
-          <option value="full" disabled>Katapult-Versuch mit allen fünf Stufen (noch in Arbeit)</option>
-        </select>
+        <select value={flowOf(value).id} onChange={(e) => {
+          const { template, simulated } = FLOW.find((f) => f.id === e.target.value)!;
+          onChange({ ...value, template, simulated, options: { ...value.options, scenarios: value.options.scenarios && simulated } });
+        }}>{FLOW.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
+        <small>{flowOf(value).text}</small>
       </label>
       <fieldset className="choices">
         <legend>Was du dabei können möchtest</legend>
-        {(Object.keys(OPTION) as (keyof Options)[]).map((key) => (
+        {(Object.keys(OPTION) as (keyof Options)[]).filter((key) => key !== "scenarios" || value.simulated).map((key) => (
           <label key={key} className="check">
             <input type="checkbox" checked={value.options[key]} onChange={(e) => onChange({ ...value, options: { ...value.options, [key]: e.target.checked } })} />
             <span>{OPTION[key].title}<small>{OPTION[key].text}</small></span>
@@ -50,7 +58,7 @@ export function NewCourse({ start, onClose }: { start: Start; onClose: () => voi
   const { go, say } = useShell();
   const [saved, setSaved] = useState(start.backed_up);
   const [title, setTitle] = useState("");
-  const [assignment, setAssignment] = useState<Draft>({ title: "Übung", options: { ...NO_OPTIONS, hints: true, transfer: true } });
+  const [assignment, setAssignment] = useState<Draft>({ ...NEW, title: "Übung" });
   const [server, setServer] = useState(start.server ?? "");
   const [token, setToken] = useState("");
   const [ends, setEnds] = useState(inMonths(4));
