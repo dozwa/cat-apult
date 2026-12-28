@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/sta-stats", "crates/sta-sim", "crates/sta-core", "crates/sta-lab", "crates/sta-server", "crates/sta-sync", "app/src-tauri"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1-dev"
 edition = "2021"
 license = "MIT"
 rust-version = "1.85"
