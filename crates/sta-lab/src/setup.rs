@@ -123,10 +123,13 @@ pub struct Setting {
 
 pub(crate) const KEYS: [&str; 6] = ["a", "b", "c", "d", "e", "f"];
 pub(crate) const FEWEST_FACTORS: usize = 2;
-const SHORT_TARGET: Target = Target { cm: 350.0, tolerance: 15.0 };
-const SHORT_LEVELS: [(Factor, f64, f64); 2] = [(Factor::PullAngle, 160.0, 180.0), (Factor::TowerPosition, 2.0, 4.0)];
+/// Stufen und Ziel sind durch Nachrechnen gewählt: In rund 95 von 100 Übungen bestätigen die Würfe die Prognose, und das
+/// Ziel ist mit beiden Turmpositionen zu treffen. Weitere Spannen machen die Krümmung der Mechanik sichtbar, und die
+/// gerade Linie des Modells liegt dann daneben.
+const SHORT_TARGET: Target = Target { cm: 325.0, tolerance: 15.0 };
+const SHORT_LEVELS: [(Factor, f64, f64); 2] = [(Factor::PullAngle, 160.0, 175.0), (Factor::TowerPosition, 3.0, 4.0)];
 /// Damit beginnt jede Gruppe der Kurzübung. Das Katapult wirft dann zu weit, das Ziel liegt aber gut im Bereich.
-const SHORT_START: [f64; 2] = [172.0, 4.0];
+const SHORT_START: [f64; 2] = [166.0, 4.0];
 
 pub(crate) fn thousandths(form: &Value, key: &str) -> Option<f64> {
     form.get(key).and_then(Value::as_i64).map(|v| v as f64 / 1000.0)

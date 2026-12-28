@@ -29,9 +29,11 @@ export function CodeBox({ code, note }: { code: string; note: React.ReactNode })
 function Leading({ page }: { page: Page }) {
   const { course, code, server, published, projects } = page;
   const [open, setOpen] = useState<"publish" | "add" | "delete" | null>(null);
+  // Dieselbe Gruppe hat je Oberprojekt ein eigenes Projekt und zählt trotzdem einmal.
+  const groups = Math.max(0, ...course.assignments.map((a) => projects.filter((p) => p.assignment === a.id).length));
   return (
     <>
-      <PageHeader title={course.title} subtitle={<span>Du leitest diesen Kurs. {plural(projects.length, "Gruppe", "Gruppen")}</span>}>
+      <PageHeader title={course.title} subtitle={<span>Du leitest diesen Kurs. {plural(groups, "Gruppe", "Gruppen")}</span>}>
         <button onClick={() => setOpen("add")}>Oberprojekt hinzufügen</button>
       </PageHeader>
       {!published && (

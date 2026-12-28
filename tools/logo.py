@@ -4,7 +4,8 @@
 
 `logo-*.png` in app/src/assets: Katze über dem Schriftzug, zwei Posen auf derselben Fläche, damit die Startseite sie
 ohne Sprung tauscht. `docs/logo.png` (Schriftzug daneben) und `docs/logo-hoch.png` für Kopfzeilen, Folien, Deckblätter.
-`docs/abzeichen.png`: Wappen auf durchsichtigem Grund, für Aufkleber und Urkunden.
+`docs/abzeichen.png`: Wappen auf durchsichtigem Grund, für Aufkleber und Urkunden. In der App (`badge.png`) bekommt es,
+wer alle fünf Stufen abgeschlossen hat.
 """
 from pathlib import Path
 
@@ -157,4 +158,5 @@ rim = rim.filter(ImageFilter.MaxFilter(2 * CELL + 1))
 badge.paste(GROUND + (255,), (0, 0), rim)
 badge.paste(cat, (x, y), solid)
 badge = badge.crop(badge.getbbox())
+badge.save(ASSETS / "badge.png", optimize=True)
 badge.resize((badge.width * 6, badge.height * 6), Image.NEAREST).save(ROOT / "docs/abzeichen.png", optimize=True)

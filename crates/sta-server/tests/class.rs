@@ -237,6 +237,27 @@ async fn the_bell_rings_only_for_the_recipient() {
     assert!(c.group[0].sync().await);
 }
 
+/// Geben viele zugleich ab, genügt der Projektleitung einmal Abholen.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_visit_answers_many_rings() {
+    let c = class().await;
+    let mut bell = c.group[0].client.listen().await.unwrap();
+    for n in 1..=5 {
+        c.group[1].on(|d| d.submit_packet(&c.project, "baseline", rows(n, n))).unwrap();
+        c.group[1].sync().await;
+        tokio::time::sleep(Duration::from_millis(30)).await;
+    }
+    tokio::time::timeout(Duration::from_secs(5), bell.ring()).await.expect("es klingelt").unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    bell.hush();
+    assert!(tokio::time::timeout(Duration::from_millis(300), bell.ring()).await.is_err(), "der Rest ist schon da");
+    c.group[0].sync().await;
+    assert_eq!(c.group[0].on(|d| d.pending(&c.project)).unwrap().len(), 5);
+    c.group[1].on(|d| d.submit_packet(&c.project, "baseline", rows(6, 6))).unwrap();
+    c.group[1].sync().await;
+    tokio::time::timeout(Duration::from_secs(5), bell.ring()).await.expect("die Leitung lebt noch").unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn only_signed_fresh_requests_from_the_course_get_through() {
     let c = class().await;

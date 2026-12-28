@@ -12,6 +12,8 @@ use tokio::sync::Notify;
 
 use crate::keys::Keys;
 
+/// So lange sammelt die App Meldungen, bevor sie abholt. Das hält auch die Kursleitung unter der Grenze des Servers.
+const GATHER: Duration = Duration::from_millis(250);
 /// Adresse, die eine veröffentlichte Fassung mitbringt. Ohne sie fragt die App danach.
 const SERVER: Option<&str> = option_env!("CATAPULT_SERVER");
 
@@ -174,6 +176,12 @@ impl App {
                     self.set_status(if self.all_known() { SyncStatus::Online } else { SyncStatus::Unknown });
                     Duration::from_secs(if bell.is_some() { 60 } else { 5 })
                 }
+                // Der Server bremst kurz, etwa die Kursleitung, wenn alle Gruppen zugleich abgeben. Kein Grund zur Sorge
+                // für die Person davor, und die Klingelleitung bleibt.
+                Err(Error::Refused { status: 429, .. }) => {
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    continue;
+                }
                 Err(Error::Offline) => {
                     bell = None;
                     self.set_status(SyncStatus::Offline);
@@ -198,6 +206,12 @@ impl App {
             };
             if !alive {
                 bell = None;
+                continue;
+            }
+            // Meldungen kommen in Schüben. Einmal abholen genügt für alle, die bis hierher geklingelt haben.
+            tokio::time::sleep(GATHER).await;
+            if let Some((_, bell)) = &mut bell {
+                bell.hush();
             }
         }
     }

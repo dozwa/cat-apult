@@ -1,12 +1,13 @@
 // Ein Arbeitsschritt. Die Seite zeigt je nach Rolle genau eine Aufgabe; was gerade nicht geht, sagt der Kern.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, listing, num, parseNumber, plain, Project, ROLE, settingText, Step, StepRow, useView, when } from "./api";
 import { CapturePart, weite } from "./Capture";
 import { ByCombination, StepForm } from "./Forms";
 import { HintDialog } from "./HintDialog";
 import { JudgementPart } from "./JudgementPart";
 import { Result } from "./Result";
+import badge from "./assets/badge.png";
 import { useAct, useShell } from "./shell";
 import { Banner, Group, Icon, Modal, PageHeader, Pill } from "./ui";
 
@@ -237,14 +238,31 @@ function Foot({ project, step }: { project: Project; step: Step }) {
   const leads = project.viewer === "lead";
   const closable = last && step.done && (stage.status === "open" || stage.status === "recheck");
   const to = (part: string) => go({ page: "project", id: project.id, part });
+  // Beim Abschließen der letzten Stufe rückt das Abzeichen ins Bild; wer später zurückkommt, liest von oben.
+  const award = useRef<HTMLElement>(null);
+  const finished = useRef(project.finished);
+  useEffect(() => {
+    if (project.finished && !finished.current) award.current?.scrollIntoView({ block: "center" });
+    finished.current = project.finished;
+  }, [project.finished]);
   if (project.finished && last && !next) {
     return (
+      <>
+      {project.template === "full" && (
+        <section className="award" ref={award}>
+          <img src={badge} width={264} height={310} alt="Abzeichen Cat:apult, DMAIC" />
+          <h2>Alle fünf Stufen geschafft</h2>
+          <p className="muted">{project.title} hat den Versuch von der Messvorschrift bis zur Regelkarte durchgezogen.</p>
+          <button className="primary" onClick={() => to("material")}>Material für den Bericht</button>
+        </section>
+      )}
       <div className="page-foot">
         <span className="muted" style={{ marginRight: "auto" }}>Das Projekt ist abgeschlossen.</span>
         {leads && <button onClick={() => setReopening(true)}>{stage.title} wieder öffnen …</button>}
         <button onClick={() => go(project.course && project.viewer === "course_lead" ? { page: "course", id: project.course } : { page: "home" })}>Zur Übersicht</button>
         {reopening && <Reopen project={project} stage={stage} onClose={() => setReopening(false)} />}
       </div>
+      </>
     );
   }
   return (

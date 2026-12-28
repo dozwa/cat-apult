@@ -25,6 +25,19 @@ jobs:
       - name: Tests
         run: cargo test --workspace --exclude cat-apult
 
+  server:
+    name: Server (Container)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bauen
+        run: docker build -f server/Dockerfile -t cat-apult-server .
+      - name: Starten und fragen
+        run: |
+          docker run -d --name server --read-only --cap-drop ALL -v daten:/data -e CATAPULT_TOKEN=nur-fuer-den-test-in-der-ci cat-apult-server
+          sleep 3
+          docker exec server /sta-server --pruefen || { docker logs server; exit 1; }
+
   app:
     name: App (${{ matrix.name }})
     runs-on: ${{ matrix.os }}

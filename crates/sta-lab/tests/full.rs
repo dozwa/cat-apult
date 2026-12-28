@@ -280,9 +280,12 @@ fn a_real_catapult_with_fixed_levels_and_failed_throws() {
     l.run("forecast");
     // Ein Fehlwurf bei der Bestätigung zählt nicht als Null.
     l.collect("confirmation", |at, n, _| if n == 4 { None } else { catapult(at, n) });
-    let Evaluation::Confirmation { series, .. } = l.run("confirmation") else { panic!() };
+    let Evaluation::Confirmation { series, mean_range, .. } = l.run("confirmation") else { panic!() };
     assert_eq!((series.misses.clone(), series.values.len()), (vec![4], 9));
-    assert!(l.judge("confirmation").choice == "confirmed" && series.summary.min > 300.0);
+    assert!(series.summary.min > 300.0);
+    // Auch ein richtiges Modell wird in etwa 5 von 100 Fällen nicht bestätigt. Das Urteil folgt den Zahlen.
+    let inside = (mean_range.0..=mean_range.1).contains(&series.summary.mean);
+    assert_eq!(l.judge("confirmation").choice == "confirmed", inside);
     l.close(Stage::Improve);
     for id in ["control_chart", "capability"] {
         l.run(id);

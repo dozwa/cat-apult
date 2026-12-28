@@ -602,6 +602,10 @@ button.danger { color: var(--red); }
 
 /* ---------------------------------------------------------------- Diagramme */
 
+.award { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 36px 0 28px; text-align: center; }
+.award img { image-rendering: pixelated; margin-bottom: 8px; }
+.award p { margin: 0 0 8px; }
+
 /* Hier entstehen die Bilder für den Bericht: neben dem Fenster und immer hell. */
 .paper { position: fixed; top: 0; left: -3000px; width: 760px; }
 .chart { position: relative; margin: 0 0 14px; }

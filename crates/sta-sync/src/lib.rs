@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{FutureExt, SinkExt, StreamExt};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use sta_core::wire::{self, Knock, Mail, NewCourse, Opened, Post, Posted, Refusal};
@@ -173,6 +173,12 @@ impl Client {
 pub struct Bell(tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>);
 
 impl Bell {
+    /// Vergisst Meldungen, die schon da sind. Danach muss abgeholt werden, sonst bleibt etwas liegen.
+    pub fn hush(&mut self) {
+        // Ein Ende der Leitung bemerkt das nächste `ring`.
+        while let Some(Some(Ok(_))) = self.0.next().now_or_never() {}
+    }
+
     /// Wartet auf die nächste Meldung. Der Server meldet sich spätestens alle 30 Sekunden mit einem Ping; bleibt es
     /// länger still, ist die Leitung tot, auch wenn das Betriebssystem es noch nicht gemerkt hat.
     pub async fn ring(&mut self) -> Result<()> {
