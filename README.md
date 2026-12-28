@@ -1,3 +1,5 @@
+<img src="app/src-tauri/icons/128x128@2x.png" width="128" alt="">
+
 # SetpointCatapult
 
 Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unterricht im Qualitätsmanagement. Gruppen planen, messen und werten gemeinsam aus; eine Übung mit simuliertem Katapult geht auch allein und ohne Netz.

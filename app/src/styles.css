@@ -325,7 +325,7 @@ main { max-width: 900px; margin: 0 auto; padding: 44px 36px 64px; }
   background: var(--desk);
 }
 .setup-card { width: 380px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
-.setup-logo { width: 76px; height: 76px; margin: 0 auto 4px; filter: none; }
+.setup-cat { box-sizing: content-box; width: 198px; height: 184px; margin: 0 auto 6px; padding: 10px 18px; border-radius: 28px; background: #1d1e23; image-rendering: pixelated; }
 .setup-card h1 { font: 600 var(--size-title-large)/1.15 var(--serif); letter-spacing: -0.015em; }
 .setup-card .subtitle { justify-content: center; margin: -6px 0 8px; }
 .field { display: flex; flex-direction: column; gap: 6px; text-align: left; font-weight: 500; }

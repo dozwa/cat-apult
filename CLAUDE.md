@@ -11,7 +11,7 @@ SetpointCatapult ist die Desktop-App (Rust, Tauri 2, React) für den DMAIC-Versu
 - **Was fachlich zu tun ist, steht in `sta-lab`**: Versuchsplan, simulierte Würfe, Auswertung, Sicht je Rolle. Die Zahlen der Kurzübung (`setup.rs`) gehören zu jedem Projekt, das damit angelegt wurde, und ändern sich nach dem ersten Einsatz nicht mehr.
 - **Ein Fehlwurf ist kein Wert.** Er steht ohne Weite im Protokoll und geht in keine Rechnung ein; nirgends wird daraus eine Null.
 - **Nur Einstellbares vorschlagen:** Jeder Faktor hat eine Teilung (`FactorSpec::step`). Vorschläge und gelöste Werte liegen immer darauf und im getesteten Bereich.
-- **Logo:** eine Katze in der Silhouette des Katapults (`app/src-tauri/icons/icon.svg`). Nach einer Änderung `npx tauri icon` laufen lassen und nur die Dateien übernehmen, die dort schon liegen.
+- **Logo:** eine Pixelkatze in der Silhouette des Katapults, mit Gradskala auf dem Rücken (`app/src/assets/cat-*.png`). Die Symbole baut `python3 tools/icon.py`. Nur ganzzahlig vergrößern.
 - **Oberfläche:** Regeln und Begriffe in `docs/INTERFACE.md`, Bausteine in `app/src/ui.tsx`. Die Seiten zeigen fertige Sichten aus `sta-lab`.
 - **Alte Protokolle bleiben gültig.** Einträge und Regeln nur ergänzen; eine strengere Regel macht vorhandene Projekte unlesbar.
 - **Einträge der Kursleitung hängen nicht vom Stand der Projektleitung ab** (Ausnahme: Übertragung, sie nennt ihren Anschluss). Begründung in `log.rs`.
