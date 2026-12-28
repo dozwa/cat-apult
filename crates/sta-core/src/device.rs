@@ -189,6 +189,37 @@ impl Device {
         self.store.meta("name")
     }
 
+    /// Der Name für alles, was dieses Gerät ab jetzt anlegt oder betritt.
+    pub fn set_my_name(&self, my_name: &str) -> Result<()> {
+        self.store.set_meta("name", &name(my_name, "Dein Name")?)
+    }
+
+    /// Die Tür zu einem eigenen Kurs, falls der Server sie noch nicht hat.
+    pub fn course_door(&self, course: &Uuid) -> Result<Door> {
+        let row = self.store.course(course)?.ok_or_else(|| not_found("Diesen Kurs kennt das Gerät nicht."))?;
+        if &row.doc.leader != self.me.id() {
+            return Err(forbidden("Das kann nur die Kursleitung."));
+        }
+        let (code, key) = row.code.zip(row.key).ok_or_else(|| not_found("Der Kurscode fehlt auf diesem Gerät."))?;
+        let behind = Behind { course: row.signed, invite: None };
+        Door::new(*course, &Code::parse(&code)?, &CodeKey::from_bytes(&key)?, &behind, None)
+    }
+
+    /// Merkt sich etwas nur auf diesem Gerät, etwa einen Entwurf. Geht nie an andere.
+    pub fn remember(&self, key: &str, value: &str) -> Result<()> {
+        self.store.set_meta(&format!("app:{key}"), value)
+    }
+
+    pub fn recall(&self, key: &str) -> Result<Option<String>> {
+        self.store.meta(&format!("app:{key}"))
+    }
+
+    /// Wann zuletzt etwas ins Protokoll kam.
+    pub fn last_change(&self, project: &Uuid) -> Result<Option<String>> {
+        let chains = self.store.chains(project)?;
+        Ok(chains.lead.last().into_iter().chain(chains.course.last()).map(|e| e.at.clone()).max())
+    }
+
     // ---------------------------------------------------------------- Projekt anlegen
 
     /// Legt das Projekt einer neuen Gruppe an. Wer es anlegt, leitet es.
@@ -550,6 +581,11 @@ impl Device {
         self.store.outbox(limit)
     }
 
+    /// Wie viele Umschläge noch nicht beim Server sind.
+    pub fn unsent(&self) -> Result<u32> {
+        Ok(self.store.conn.query_row("SELECT count(*) FROM outbox", [], |r| r.get(0))?)
+    }
+
     pub fn sent_off(&self, ids: &[Uuid]) -> Result<()> {
         self.store.atomic(|| self.store.sent_off(ids))
     }
@@ -570,6 +606,22 @@ impl Device {
             self.store.set_meta("cursor", "0")?;
             Ok(changed)
         })
+    }
+
+    /// Merkt sich, welche Kurse der Server zu diesem Gerät kennt. `true`: Es hat sich etwas geändert.
+    pub fn set_registered(&self, courses: &[Uuid]) -> Result<bool> {
+        let now = serde_json::to_string(courses)?;
+        if self.store.meta("registered")?.as_deref() == Some(now.as_str()) {
+            return Ok(false);
+        }
+        self.store.set_meta("registered", &now)?;
+        Ok(true)
+    }
+
+    /// Kennt der Server den Kurs? `None`, solange das Gerät ihn noch nie gefragt hat.
+    pub fn is_registered(&self, course: &Uuid) -> Result<Option<bool>> {
+        let Some(text) = self.store.meta("registered")? else { return Ok(None) };
+        Ok(Some(serde_json::from_str::<Vec<Uuid>>(&text)?.contains(course)))
     }
 
     /// Alles, was noch nicht verschickt ist, als Datei. Die Umschläge bleiben im Ausgang; doppelt ankommen dürfen sie.

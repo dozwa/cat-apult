@@ -1,0 +1,18 @@
+[package]
+name = "sta-lab"
+description = "Arbeitsschritte von Statapult: Versuchsplan, simulierte Würfe, Auswertungen und die Sicht jeder Rolle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1.0.210", features = ["derive"] }
+serde_json = "1.0.128"
+sta-core = { path = "../sta-core" }
+sta-sim = { path = "../sta-sim" }
+sta-stats = { path = "../sta-stats" }
+uuid = { version = "1.10.0", features = ["v4", "serde"] }
+
+[dev-dependencies]
+rusqlite = { version = "0.32.1", features = ["bundled"] }

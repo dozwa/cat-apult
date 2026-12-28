@@ -279,13 +279,14 @@ async fn fetch(
     body: Bytes,
 ) -> Answer<serde_json::Value> {
     let me = s.caller(&method, &uri, &headers, &body)?;
-    let (server, mail) = {
+    let (server, courses, mail) = {
         let db = lock(&s.0.db);
-        (db.id.clone(), db.fetch(&me, after.nach, wire::MAX_BODY).map_err(Refused::Db)?)
+        let courses = db.courses_of(&me).map_err(Refused::Db)?;
+        (db.id.clone(), courses, db.fetch(&me, after.nach, wire::MAX_BODY).map_err(Refused::Db)?)
     };
     let envelopes: Vec<_> =
         mail.into_iter().map(|(n, id, sealed)| serde_json::json!([n, {"id": id, "to": me, "box": sealed}])).collect();
-    Ok(Json(serde_json::json!({ "server": server, "envelopes": envelopes })))
+    Ok(Json(serde_json::json!({ "server": server, "courses": courses, "envelopes": envelopes })))
 }
 
 async fn signal(

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 VERSION = re.compile(r"^\d+\.\d+\.\d+(-dev)?$")
 # die eigenen Pakete des Workspace in Cargo.lock
-PACKAGES = ["statapult", "sta-stats", "sta-sim"]
+PACKAGES = ["statapult", "sta-stats", "sta-sim", "sta-core", "sta-lab", "sta-server", "sta-sync"]
 NPM = "statapult"
 
 

@@ -10,7 +10,30 @@ rust-version.workspace = true
 tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
+rusqlite = { version = "0.32.1", features = ["bundled"] }
 serde = { version = "1.0.210", features = ["derive"] }
-sta-stats = { path = "../../crates/sta-stats" }
+serde_json = "1.0.128"
+sta-core = { path = "../../crates/sta-core" }
+sta-lab = { path = "../../crates/sta-lab" }
+sta-sync = { path = "../../crates/sta-sync" }
 # Dieselbe Unterversion wie `@tauri-apps/api` in app/package.json, sonst weist Tauri den Build ab.
 tauri = { version = "~2.13.1", features = [] }
+tauri-plugin-dialog = "2.8.4"
+tauri-plugin-window-state = "2"
+tokio = { version = "1", features = ["sync", "time", "macros"] }
+uuid = { version = "1.10.0", features = ["v4", "serde"] }
+
+# Der eigene Schlüssel liegt im Schlüsselbund des Systems.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
+
+[features]
+# Entwicklungsbrücke: dieselben Befehle über HTTP auf 127.0.0.1, damit sich die Oberfläche im Browser gegen den echten
+# Kern bedienen und testen lässt. Nie im Release-Build.
+bridge = ["tauri/test"]

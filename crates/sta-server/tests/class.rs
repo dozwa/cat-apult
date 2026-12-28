@@ -280,13 +280,15 @@ async fn only_signed_fresh_requests_from_the_course_get_through() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_deleted_course_is_gone_from_the_server_but_not_from_the_laptops() {
     let c = class().await;
+    assert_eq!(c.group[0].on(|d| d.is_registered(&c.course)).unwrap(), Some(true));
     c.leader.client.delete_course(&c.course).await.unwrap();
     assert!(c.group[0].client.fetch(0).await.unwrap().envelopes.is_empty());
     c.run.server.clean();
     assert!(c.group[0].on(|d| d.state(&c.project)).is_ok());
     // Weiterarbeiten geht; die Umschläge nimmt niemand mehr an, und das steht im Gerät
     c.group[0].on(|d| d.submit_packet(&c.project, "baseline", rows(1, 1))).unwrap();
-    c.group[0].sync().await;
+    assert!(c.group[0].sync().await, "das Gerät bemerkt die Löschung");
+    assert_eq!(c.group[0].on(|d| d.is_registered(&c.course)).unwrap(), Some(false));
     assert_eq!(c.group[0].on(|d| d.problems()).unwrap().len(), 1);
 }
 

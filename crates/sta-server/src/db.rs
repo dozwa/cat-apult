@@ -172,6 +172,13 @@ impl Db {
         Ok((people, refused))
     }
 
+    /// Kurse, in denen diese Person angemeldet ist.
+    pub fn courses_of(&self, person: &PersonId) -> rusqlite::Result<Vec<String>> {
+        let mut statement = self.conn.prepare_cached("SELECT course FROM members WHERE person = ?1 ORDER BY course")?;
+        let courses = statement.query_map([person.as_str()], |r| r.get(0))?.collect();
+        courses
+    }
+
     pub fn fetch(
         &self,
         person: &PersonId,

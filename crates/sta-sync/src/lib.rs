@@ -115,7 +115,7 @@ impl Client {
     }
 
     /// Bringt den Ausgang weg und holt alles Neue. Das Gerät ist nur kurz gesperrt, nie während des Netzzugriffs.
-    /// Liefert, ob etwas ankam.
+    /// Liefert, ob es etwas Neues gibt.
     pub async fn sync(&self, device: &Mutex<Device>) -> Result<bool> {
         let lock = || device.lock().unwrap_or_else(|e| e.into_inner());
         let mut news = false;
@@ -140,6 +140,7 @@ impl Client {
             if lock().meet_server(&mail.server)? {
                 continue;
             }
+            news |= lock().set_registered(&mail.courses)?;
             if mail.envelopes.is_empty() {
                 return Ok(news);
             }

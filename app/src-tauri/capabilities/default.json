@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Rechte des Hauptfensters: nur Grundfunktionen. Dateien und Netz fasst nur der Rust-Teil an.",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "description": "Rechte des Hauptfensters: Grundfunktionen, Fenster ziehen und Dateidialoge. Dateien und Netz fasst nur der Rust-Teil an.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "dialog:default"
+  ]
 }

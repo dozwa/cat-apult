@@ -2,17 +2,19 @@
 
 Desktop-App für einen DMAIC-Versuch am selbst gebauten Katapult, für den Unterricht im Qualitätsmanagement. Gruppen planen, messen und werten gemeinsam aus; eine Übung mit simuliertem Katapult geht auch allein und ohne Netz.
 
-> **Stand: im Aufbau.** Fertig sind Rechenkern, Simulator, die Zusammenarbeit im Kern und der Server. Die App selbst zeigt bisher nur, dass sie den Rechenkern erreicht. Die Oberfläche folgt.
+> **Stand: im Aufbau.** Die Kurzübung am simulierten Katapult läuft durchgehend: allein oder als Gruppe mit Projektleitung, Dokumentation und Mitgliedern, begleitet von der Kursleitung. Der Versuch mit allen fünf Stufen folgt.
 
 | Pfad | Inhalt |
 | --- | --- |
 | `crates/sta-stats/` | Rechenkern: Kennzahlen, Messsystemanalyse, Versuchspläne, Regression, Regelkarte, Fähigkeit |
 | `crates/sta-sim/` | simuliertes Katapult mit Übungsszenarien |
 | `crates/sta-core/` | Projekte, Rollen, Stufen, Datenpakete, verdeckte Urteile, Verschlüsselung |
+| `crates/sta-lab/` | Arbeitsschritte: Versuchsplan, simulierte Würfe, Auswertung, was welche Rolle sieht |
 | `crates/sta-server/` | Poststelle für versiegelte Umschläge (axum, SQLite) |
 | `crates/sta-sync/` | Netzteil der App |
 | `server/` | Container für den Server |
 | `app/` | Tauri-Hülle und Oberfläche (React, TypeScript) |
+| `docs/INTERFACE.md` | Regeln der Oberfläche |
 | `tools/` | Skripte, die Referenzwerte aus Python erzeugen |
 
 ## Entwickeln

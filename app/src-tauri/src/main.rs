@@ -2,54 +2,101 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde::Serialize;
-use sta_stats::{FitOptions, Model, Observation, Term};
+mod app;
+#[cfg(feature = "bridge")]
+mod bridge;
+mod commands;
+mod keys;
+#[cfg(target_os = "macos")]
+mod menu;
 
-#[derive(Serialize)]
-struct NamedEffect {
-    name: &'static str,
-    effect: f64,
-}
+use std::path::PathBuf;
+use std::time::Duration;
 
-#[derive(Serialize)]
-struct EngineCheck {
-    version: &'static str,
-    effects: Vec<NamedEffect>,
-}
+use tauri::ipc::Invoke;
+use tauri::{Manager, Runtime};
+use tauri_plugin_window_state::StateFlags;
 
-/// Rechnet die Effekte eines erfundenen Beispiels (40, 60 und 10 cm).
-#[tauri::command]
-fn engine_check() -> Result<EngineCheck, String> {
-    let data = [(-1.0, -1.0, 255.0), (1.0, -1.0, 285.0), (-1.0, 1.0, 305.0), (1.0, 1.0, 355.0)]
-        .map(|(angle, bands, y)| Observation { coded: vec![angle, bands], block: 1, y });
-    let model = Model::fit(&data, FitOptions::default()).map_err(|e| e.to_string())?;
-    let effects = model
-        .effects()
-        .into_iter()
-        .map(|e| {
-            let name = match e.term {
-                Term::Factor(0) => "Faktor A",
-                Term::Factor(_) => "Faktor B",
-                _ => "Wechselwirkung",
-            };
-            NamedEffect { name, effect: (e.effect * 10.0).round() / 10.0 }
-        })
-        .collect();
-    Ok(EngineCheck { version: env!("CARGO_PKG_VERSION"), effects })
+fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::window_ready,
+        commands::pulse,
+        commands::start,
+        commands::sign_in,
+        commands::key_backup,
+        commands::key_restore,
+        commands::server_set,
+        commands::course,
+        commands::course_create,
+        commands::course_publish,
+        commands::course_delete,
+        commands::assignment_add,
+        commands::join,
+        commands::project_solo,
+        commands::project_found,
+        commands::project_continue,
+        commands::project,
+        commands::step,
+        commands::invite,
+        commands::role_set,
+        commands::member_remove,
+        commands::throw,
+        commands::packet_submit,
+        commands::packet_accept,
+        commands::packet_return,
+        commands::row_correct,
+        commands::form_save,
+        commands::solve,
+        commands::analyse,
+        commands::judge,
+        commands::reveal,
+        commands::stage_close,
+        commands::stage_reopen,
+        commands::stage_release,
+        commands::hint_send,
+        commands::scenario_assign,
+        commands::lead_transfer,
+        commands::mail_export,
+        commands::mail_import,
+        commands::problems,
+    ]
 }
 
 fn main() {
+    #[cfg(feature = "bridge")]
+    if let Some(port) = std::env::var("STATAPULT_BRIDGE_PORT").ok().and_then(|p| p.parse().ok()) {
+        return bridge::run(port);
+    }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![engine_check])
+        .plugin(tauri_plugin_dialog::init())
+        // Größe und Lage merkt sich die App; sichtbar macht sie das Fenster selbst, sobald es gezeichnet ist.
+        .plugin(
+            tauri_plugin_window_state::Builder::new().with_state_flags(StateFlags::all() - StateFlags::VISIBLE).build(),
+        )
+        .setup(|app| {
+            let dev = app.config().identifier.ends_with(".dev");
+            // STATAPULT_DATA_DIR erlaubt eine zweite Person auf demselben Rechner (Entwicklung, Tests).
+            let dir = match std::env::var_os("STATAPULT_DATA_DIR") {
+                Some(dir) => PathBuf::from(dir),
+                None => app.path().app_data_dir()?,
+            };
+            let state = app::App::open(&dir, dev)?;
+            tauri::async_runtime::spawn(state.clone().keep_in_sync());
+            app.manage(state);
+            #[cfg(target_os = "macos")]
+            menu::install(app)?;
+            // Meldet sich die Oberfläche nicht, zeigt sich das Fenster trotzdem: Ein leeres Fenster ist besser als keins.
+            if let Some(window) = app.get_webview_window("main") {
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(Duration::from_secs(4)).await;
+                    if !window.is_visible().unwrap_or(true) {
+                        let _ = window.show();
+                    }
+                });
+            }
+            Ok(())
+        })
+        .invoke_handler(handler())
         .run(tauri::generate_context!())
         .expect("Statapult konnte nicht starten");
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn the_check_shows_the_known_effects() {
-        let effects: Vec<f64> = super::engine_check().unwrap().effects.iter().map(|e| e.effect).collect();
-        assert_eq!(effects, [60.0, 40.0, 10.0]);
-    }
 }

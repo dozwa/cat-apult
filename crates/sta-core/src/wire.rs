@@ -54,6 +54,8 @@ pub struct Posted {
 pub struct Mail {
     /// Kennung der Serverdatei. Ein neu aufgesetzter Server zählt die Umschläge wieder ab 1.
     pub server: String,
+    /// Kurse, in denen das Gerät angemeldet ist. Fehlt einer, ist er gelöscht oder noch nicht angelegt.
+    pub courses: Vec<Uuid>,
     pub envelopes: Vec<(i64, Envelope)>,
 }
 
